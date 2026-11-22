@@ -39,11 +39,17 @@ public class JobApplicationService {
     @Autowired
     private UserService userService;
 
+    @Autowired
+    private DemoDataService demoDataService;
+
     public List<JobApplication> getAllApplications() {
         return getAllApplications(userService.getCurrentUser());
     }
 
     public List<JobApplication> getAllApplications(User user) {
+        if (user != null && user.isDemoUser() && applicationRepository.countByUser(user) == 0) {
+            demoDataService.seedOrUpdateDemoData();
+        }
         return applicationRepository.findAllByUserOrderByApplicationDateDesc(user);
     }
 
@@ -149,6 +155,10 @@ public class JobApplicationService {
     }
 
     public DashboardStatsDto getDashboardStatistics(User user) {
+        if (user != null && user.isDemoUser() && applicationRepository.countByUser(user) == 0) {
+            demoDataService.seedOrUpdateDemoData();
+        }
+
         DashboardStatsDto stats = new DashboardStatsDto();
 
         long total = applicationRepository.countByUser(user);
