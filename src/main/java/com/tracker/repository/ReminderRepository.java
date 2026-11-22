@@ -1,8 +1,10 @@
 package com.tracker.repository;
 
 import com.tracker.model.Reminder;
+import com.tracker.model.ReminderType;
 import com.tracker.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -30,9 +32,17 @@ public interface ReminderRepository extends JpaRepository<Reminder, Long> {
 
     long countByCompletedFalse();
     long countByUserAndCompletedFalse(User user);
+    long countByUserAndTypeAndCompletedTrue(User user, ReminderType type);
+    long countByUserAndTypeAndCompletedFalse(User user, ReminderType type);
+
+    List<Reminder> findAllByUserAndTypeOrderByReminderDateDesc(User user, ReminderType type);
 
     boolean existsByTitle(String title);
     boolean existsByTitleAndUser(String title, User user);
 
     List<Reminder> findByUserIsNull();
+
+    @Modifying
+    @Query("DELETE FROM Reminder r WHERE r.user = :user AND r.isDemo = true")
+    void deleteByUserAndIsDemoTrue(@Param("user") User user);
 }

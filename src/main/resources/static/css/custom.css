@@ -344,6 +344,12 @@ body {
     border: 1px solid #BAE6FD;
 }
 
+.badge-shortlisted {
+    background: #EDE9FE;
+    color: #6D28D9;
+    border: 1px solid #DDD6FE;
+}
+
 .badge-interview {
     background: #FEF3C7;
     color: #B45309;

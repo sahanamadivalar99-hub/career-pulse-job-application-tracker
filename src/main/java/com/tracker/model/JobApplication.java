@@ -56,6 +56,9 @@ public class JobApplication {
     @JoinColumn(name = "user_id")
     private User user;
 
+    @Column(name = "is_demo")
+    private Boolean isDemo = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -202,5 +205,13 @@ public class JobApplication {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public Boolean getIsDemo() {
+        return isDemo;
+    }
+
+    public void setIsDemo(Boolean isDemo) {
+        this.isDemo = isDemo;
     }
 }

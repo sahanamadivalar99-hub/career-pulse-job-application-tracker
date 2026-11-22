@@ -40,6 +40,45 @@
             </div>
         </div>
 
+        <!-- Illustrative Demo Disclaimer Banner -->
+        <div class="alert alert-info border-info-subtle shadow-sm rounded-3 py-2 px-3 d-flex align-items-center gap-2 mb-4" style="background-color: #F0F9FF;">
+            <i class="bi bi-info-circle-fill text-info fs-5"></i>
+            <div class="small text-dark">
+                <strong>Illustrative AI Evaluations:</strong> Historical scores (52 ➔ 61 ➔ 73 ➔ 84) showcase iterative resume enhancement over a 6-month student journey. Uploading your own PDF generates an instant real-time NLP analysis.
+            </div>
+        </div>
+
+        <!-- Historical Version Switcher Cards -->
+        <div class="card-saas mb-4" th:if="${resumeList != null && !#lists.isEmpty(resumeList)}">
+            <div class="card-header-clean bg-light">
+                <h6 class="mb-0 fw-bold text-dark small text-uppercase">
+                    <i class="bi bi-clock-history text-purple me-2"></i> Resume Version History & Progression Track
+                </h6>
+                <span class="badge bg-purple text-white" th:text="${#lists.size(resumeList)} + ' Versions'">4 Versions</span>
+            </div>
+            <div class="card-body-clean p-3">
+                <div class="row g-3">
+                    <div class="col-md-3 col-sm-6" th:each="r : ${resumeList}">
+                        <a th:href="@{'/resume-analyzer?id=' + ${r.id}}" class="text-decoration-none">
+                            <div class="p-3 rounded-3 border transition-all h-100" 
+                                 th:classappend="${currentResume != null && currentResume.id == r.id ? 'border-purple bg-purple-light shadow-sm' : 'bg-white hover-shadow'}">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <span class="badge py-1 px-2" 
+                                          th:classappend="${r.analysis != null && r.analysis.atsScore >= 75 ? 'bg-success' : (r.analysis != null && r.analysis.atsScore >= 60 ? 'bg-warning text-dark' : 'bg-danger')}"
+                                          th:text="${r.analysis != null ? r.analysis.atsScore + '/100' : 'Pending'}">84/100</span>
+                                    <span class="small text-muted" th:text="${#temporals.format(r.uploadDate, 'dd MMM yyyy')}">04 Nov 2026</span>
+                                </div>
+                                <h6 class="fw-bold text-dark text-truncate mb-1" th:text="${r.originalFileName}">Resume_v4.pdf</h6>
+                                <div class="small text-muted" th:if="${currentResume != null && currentResume.id == r.id}">
+                                    <i class="bi bi-check-circle-fill text-purple me-1"></i> Currently Viewing
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- 2. Active Analysis Display -->
         <div th:if="${analysis != null}">
             <!-- Score & Top Overview Banner -->
@@ -250,6 +289,46 @@
                                         <span th:text="${f}">Formatting rule</span>
                                     </li>
                                 </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Example Resume Bullet Point Transformations (Before vs After) -->
+            <div class="card-saas mb-4 border-0 shadow-sm">
+                <div class="card-header-clean bg-light">
+                    <h6 class="mb-0 fw-bold text-dark">
+                        <i class="bi bi-magic text-purple me-2"></i> Bullet Point Optimization Examples (STAR Method)
+                    </h6>
+                    <span class="badge bg-purple-subtle text-purple fw-semibold">Action-Oriented Impact</span>
+                </div>
+                <div class="card-body-clean p-4">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="p-3 rounded-3 border bg-light h-100">
+                                <div class="text-danger small fw-bold mb-1"><i class="bi bi-x-circle me-1"></i> Weak Bullet Point</div>
+                                <p class="small text-muted mb-2 fst-italic">"Made a simple calculator in Java swing."</p>
+                                <div class="text-success small fw-bold mb-1"><i class="bi bi-check-circle me-1"></i> ATS Optimized Transformation</div>
+                                <p class="small text-dark mb-0 fw-semibold">"Engineered a modular scientific calculation engine using Java 21 & Swing, optimizing expression token parsing speed by 35%."</p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="p-3 rounded-3 border bg-light h-100">
+                                <div class="text-danger small fw-bold mb-1"><i class="bi bi-x-circle me-1"></i> Weak Bullet Point</div>
+                                <p class="small text-muted mb-2 fst-italic">"Wrote SQL queries for college database."</p>
+                                <div class="text-success small fw-bold mb-1"><i class="bi bi-check-circle me-1"></i> ATS Optimized Transformation</div>
+                                <p class="small text-dark mb-0 fw-semibold">"Architected normalized 3NF relational schema on PostgreSQL with B-tree indexed foreign keys, supporting 1,500+ records with sub-15ms query latency."</p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="p-3 rounded-3 border bg-light h-100">
+                                <div class="text-danger small fw-bold mb-1"><i class="bi bi-x-circle me-1"></i> Weak Bullet Point</div>
+                                <p class="small text-muted mb-2 fst-italic">"Helped with college coding club."</p>
+                                <div class="text-success small fw-bold mb-1"><i class="bi bi-check-circle me-1"></i> ATS Optimized Transformation</div>
+                                <p class="small text-dark mb-0 fw-semibold">"Selected as Technical Lead for student developer guild of 120+ peers; facilitated 4 hands-on workshops on Git workflows and REST API microservices."</p>
                             </div>
                         </div>
                     </div>

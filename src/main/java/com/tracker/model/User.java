@@ -62,6 +62,18 @@ public class User {
     @Column(name = "profile_picture", length = 1000)
     private String profilePicture;
 
+    @Column(name = "university", length = 500)
+    private String university;
+
+    @Column(name = "graduation_year")
+    private Integer graduationYear;
+
+    @Column(name = "skills", length = 1000)
+    private String skills;
+
+    @Column(name = "is_demo")
+    private Boolean isDemo = false;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -233,5 +245,41 @@ public class User {
 
     public void setPicture(String picture) {
         this.profilePicture = picture;
+    }
+
+    public String getUniversity() {
+        return university;
+    }
+
+    public void setUniversity(String university) {
+        this.university = university;
+    }
+
+    public Integer getGraduationYear() {
+        return graduationYear;
+    }
+
+    public void setGraduationYear(Integer graduationYear) {
+        this.graduationYear = graduationYear;
+    }
+
+    public String getSkills() {
+        return skills;
+    }
+
+    public void setSkills(String skills) {
+        this.skills = skills;
+    }
+
+    public Boolean getIsDemo() {
+        return isDemo;
+    }
+
+    public void setIsDemo(Boolean isDemo) {
+        this.isDemo = isDemo;
+    }
+
+    public boolean isDemoUser() {
+        return Boolean.TRUE.equals(isDemo) || "sahana.bengaluru@example.com".equalsIgnoreCase(email);
     }
 }

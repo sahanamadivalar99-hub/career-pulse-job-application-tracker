@@ -29,6 +29,9 @@ public class Resume {
     @Column(name = "extracted_text", columnDefinition = "TEXT")
     private String extractedText;
 
+    @Column(name = "is_demo")
+    private Boolean isDemo = false;
+
     @Column(name = "upload_date", nullable = false)
     private LocalDateTime uploadDate = LocalDateTime.now();
 
@@ -129,5 +132,13 @@ public class Resume {
 
     public void setUser(User user) {
         this.user = user;
+    }
+
+    public Boolean getIsDemo() {
+        return isDemo;
+    }
+
+    public void setIsDemo(Boolean isDemo) {
+        this.isDemo = isDemo;
     }
 }

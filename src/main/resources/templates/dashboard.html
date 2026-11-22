@@ -13,13 +13,20 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 pb-2 border-bottom">
             <div>
                 <h4 class="fw-bold mb-1">
-                    Welcome back, <span style="color: var(--primary-purple);" th:text="${currentUser != null ? currentUser.fullName : 'Sahana'}">Sahana</span>! 👋
+                    Welcome back, <span style="color: var(--primary-purple);" th:text="${currentUser != null ? currentUser.fullName : 'Sahana Madivalar'}">Sahana Madivalar</span>! 👋
                 </h4>
-                <p class="text-muted small mb-0">
-                    <i class="bi bi-geo-alt-fill text-danger me-1"></i>
-                    <span th:text="${currentUser != null && currentUser.location != null ? currentUser.location : 'Bengaluru, Karnataka, India'}">Bengaluru, Karnataka, India</span>
-                    <span class="mx-2">•</span>
-                    <span class="badge bg-purple-subtle text-purple" th:text="${currentUser != null ? currentUser.targetRole : 'Java Full Stack Developer'}">Java Full Stack Developer</span>
+                <p class="text-muted small mb-0 d-flex flex-wrap align-items-center gap-2">
+                    <span>
+                        <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                        <span th:text="${currentUser != null && currentUser.location != null ? currentUser.location : 'Bangalore, India'}">Bangalore, India</span>
+                    </span>
+                    <span>•</span>
+                    <span class="badge bg-purple-subtle text-purple" th:text="${currentUser != null ? currentUser.targetRole : 'Aspiring AI & Data Engineer'}">Aspiring AI & Data Engineer</span>
+                    <span th:if="${currentUser != null && currentUser.university != null}">
+                        • <i class="bi bi-mortarboard-fill text-purple me-1"></i>
+                        <span th:text="${currentUser.university}">Sapthagiri NPS University</span>
+                        <span th:if="${currentUser.graduationYear != null}" th:text="'(\' ' + ${currentUser.graduationYear} + ')'">('2029)</span>
+                    </span>
                 </p>
             </div>
             <div class="d-flex align-items-center gap-2">
@@ -27,7 +34,7 @@
                     <i class="bi bi-plus-lg me-1"></i> Track New Job
                 </a>
                 <a th:href="@{/resume-analyzer}" class="btn btn-purple-light btn-sm">
-                    <i class="bi bi-file-earmark-person-fill me-1"></i> Analyze Resume
+                    <i class="bi bi-file-earmark-person-fill me-1"></i> Resume History
                 </a>
             </div>
         </div>
@@ -40,7 +47,7 @@
                         <i class="bi bi-folder2-open"></i>
                     </div>
                     <div>
-                        <div class="stat-number" th:text="${stats.totalApplications}">0</div>
+                        <div class="stat-number" th:text="${stats.totalApplications}">18</div>
                         <div class="stat-title">Total Applications</div>
                     </div>
                 </div>
@@ -52,8 +59,20 @@
                         <i class="bi bi-hourglass-split"></i>
                     </div>
                     <div>
-                        <div class="stat-number" th:text="${stats.inReviewCount}">0</div>
-                        <div class="stat-title">In Progress</div>
+                        <div class="stat-number" th:text="${stats.activeApplicationsCount}">13</div>
+                        <div class="stat-title">Active In-Flight</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-2 col-md-4 col-sm-6">
+                <div class="stat-card">
+                    <div class="stat-icon purple" style="background: rgba(139, 92, 246, 0.12); color: #7C3AED;">
+                        <i class="bi bi-check2-all"></i>
+                    </div>
+                    <div>
+                        <div class="stat-number" th:text="${stats.shortlistedCount}">3</div>
+                        <div class="stat-title">Shortlisted</div>
                     </div>
                 </div>
             </div>
@@ -64,8 +83,8 @@
                         <i class="bi bi-calendar-check-fill"></i>
                     </div>
                     <div>
-                        <div class="stat-number" th:text="${stats.interviewCount}">0</div>
-                        <div class="stat-title">Interviews</div>
+                        <div class="stat-number" th:text="${stats.upcomingInterviewsCount}">2</div>
+                        <div class="stat-title">Upcoming Interviews</div>
                     </div>
                 </div>
             </div>
@@ -76,20 +95,8 @@
                         <i class="bi bi-trophy-fill"></i>
                     </div>
                     <div>
-                        <div class="stat-number" th:text="${stats.offerCount}">0</div>
-                        <div class="stat-title">Offers Received</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-xl-2 col-md-4 col-sm-6">
-                <div class="stat-card">
-                    <div class="stat-icon rose">
-                        <i class="bi bi-x-circle-fill"></i>
-                    </div>
-                    <div>
-                        <div class="stat-number" th:text="${stats.rejectedCount}">0</div>
-                        <div class="stat-title">Rejected</div>
+                        <div class="stat-number" th:text="${stats.offerCount}">1</div>
+                        <div class="stat-title">Offer Received</div>
                     </div>
                 </div>
             </div>
@@ -101,156 +108,294 @@
                     </div>
                     <div>
                         <div class="stat-number">
-                            <span th:text="${stats.latestAtsScore}">0</span><span class="fs-6 text-muted">/100</span>
+                            <span th:text="${stats.latestAtsScore}">84</span><span class="fs-6 text-muted">/100</span>
                         </div>
-                        <div class="stat-title">ATS Resume Score</div>
+                        <div class="stat-title d-flex align-items-center gap-1">
+                            <span>ATS Score</span>
+                            <span th:if="${stats.resumeScoreImprovement > 0}" class="badge bg-success-subtle text-success p-1" style="font-size: 0.7rem;" th:text="'+' + ${stats.resumeScoreImprovement} + ' pts'">+32 pts</span>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- 2. Charts Row: Status Breakdown Donut & Monthly Progress -->
+        <!-- 2. Charts Row: 3 Visual Analytics Cards -->
         <div class="row g-4 mb-4">
+            <!-- Doughnut Chart: Application Status Pipeline -->
             <div class="col-lg-4">
                 <div class="card-saas h-100">
                     <div class="card-header-clean">
                         <h6 class="mb-0 fw-bold text-dark">
                             <i class="bi bi-pie-chart-fill text-purple me-2"></i> Application Status
                         </h6>
-                        <span class="badge bg-light text-muted fw-normal" th:text="${stats.totalApplications} + ' total'">6 total</span>
+                        <span class="badge bg-light text-muted fw-normal" th:text="${stats.totalApplications} + ' total'">18 total</span>
                     </div>
                     <div class="card-body-clean chart-container-box d-flex align-items-center justify-content-center">
                         <div id="statusEmptyState" class="text-center p-3 text-muted d-none">
                             <i class="bi bi-pie-chart text-secondary fs-1 d-block mb-2"></i>
                             <div class="fw-semibold text-dark small">No application status data yet</div>
-                            <p class="small text-muted mb-0">Add your first job application to see the pipeline breakdown.</p>
                         </div>
                         <canvas id="statusChart"></canvas>
                     </div>
                 </div>
             </div>
 
-            <div class="col-lg-8">
+            <!-- Bar Chart: Monthly Application Activity -->
+            <div class="col-lg-4">
                 <div class="card-saas h-100">
                     <div class="card-header-clean">
                         <h6 class="mb-0 fw-bold text-dark">
-                            <i class="bi bi-bar-chart-line-fill text-purple me-2"></i> Monthly Application Activity
+                            <i class="bi bi-bar-chart-line-fill text-purple me-2"></i> Monthly Applications
                         </h6>
                         <span class="badge bg-light text-muted fw-normal">Last 6 Months</span>
                     </div>
                     <div class="card-body-clean chart-container-box d-flex align-items-center justify-content-center">
                         <div id="trendEmptyState" class="text-center p-3 text-muted d-none">
                             <i class="bi bi-bar-chart-line text-secondary fs-1 d-block mb-2"></i>
-                            <div class="fw-semibold text-dark small">No application timeline data yet</div>
-                            <p class="small text-muted mb-0">Monthly activity will appear here as applications are submitted.</p>
+                            <div class="fw-semibold text-dark small">No timeline data yet</div>
                         </div>
                         <canvas id="trendChart"></canvas>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- 3. Upcoming Interviews & Recent Applications & Mini Calendar -->
-        <div class="row g-4">
-            <!-- Upcoming Interviews & Schedule -->
-            <div class="col-lg-5">
-                <div class="card-saas mb-4">
+            <!-- Line Chart: Resume Score Progression -->
+            <div class="col-lg-4">
+                <div class="card-saas h-100">
                     <div class="card-header-clean">
                         <h6 class="mb-0 fw-bold text-dark">
-                            <i class="bi bi-camera-video-fill text-warning me-2"></i> Upcoming Interviews
+                            <i class="bi bi-graph-up-arrow text-purple me-2"></i> ATS Score Improvement
                         </h6>
-                        <a th:href="@{/reminders}" class="btn btn-sm btn-link text-purple p-0 text-decoration-none">View All</a>
+                        <span class="badge bg-success-subtle text-success fw-semibold" th:if="${stats.resumeScoreImprovement > 0}" th:text="'+' + ${stats.resumeScoreImprovement} + ' pts growth'">+32 pts growth</span>
                     </div>
-                    <div class="card-body-clean p-0">
-                        <div th:if="${#lists.isEmpty(upcomingInterviews)}" class="p-4 text-center text-muted">
-                            <i class="bi bi-calendar2-x fs-2 d-block mb-2"></i>
-                            No interviews scheduled yet. Keep applying!
+                    <div class="card-body-clean chart-container-box d-flex align-items-center justify-content-center">
+                        <div id="progressionEmptyState" class="text-center p-3 text-muted d-none">
+                            <i class="bi bi-graph-up text-secondary fs-1 d-block mb-2"></i>
+                            <div class="fw-semibold text-dark small">No progression data yet</div>
                         </div>
-                        <ul class="list-group list-group-flush" th:unless="${#lists.isEmpty(upcomingInterviews)}">
-                            <li class="list-group-item p-3 border-0 border-bottom" th:each="interview : ${upcomingInterviews}">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <h6 class="mb-1 fw-bold text-dark" th:text="${interview.companyName}">Google</h6>
-                                        <div class="small text-muted" th:text="${interview.jobRole}">Java Backend Engineer</div>
-                                        <div class="small text-warning mt-1" th:if="${interview.interviewDate != null}">
-                                            <i class="bi bi-clock me-1"></i>
-                                            <span th:text="${#temporals.format(interview.interviewDate, 'EEE, dd MMM yyyy - hh:mm a')}">Date</span>
-                                        </div>
-                                    </div>
-                                    <span class="badge badge-interview">Interview</span>
-                                </div>
-                            </li>
-                        </ul>
+                        <canvas id="progressionChart"></canvas>
                     </div>
                 </div>
+            </div>
+        </div>
 
-                <!-- Calendar Card -->
-                <div class="card-saas">
+        <!-- 3. Skills Gap Analysis Section -->
+        <div class="card-saas mb-4 border-0 shadow-sm">
+            <div class="card-header-clean bg-white border-bottom">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 fw-bold text-dark">
+                            <i class="bi bi-crosshair2 text-purple me-2"></i> Skills Gap Analysis & Readiness Assessment
+                        </h6>
+                        <p class="small text-muted mb-0">Benchmark against target profile: <strong>AI/ML Intern & Data Engineer</strong></p>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-success px-3 py-2 fs-6">75% Skill Match</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body-clean p-4">
+                <div class="row g-4">
+                    <div class="col-md-6 border-end">
+                        <h6 class="fw-bold text-dark small text-uppercase mb-2">
+                            <i class="bi bi-check-circle-fill text-success me-1"></i> Verified Existing Skills (In Resume)
+                        </h6>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Python</span>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Java 21</span>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">SQL (PostgreSQL/MySQL)</span>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Machine Learning Basics</span>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Data Structures & Algorithms</span>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Spring Boot 3</span>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Git / GitHub Actions</span>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Exploratory Data Analysis</span>
+                        </div>
+
+                        <h6 class="fw-bold text-dark small text-uppercase mb-2">
+                            <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i> Target Skills to Acquire / Deepen
+                        </h6>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="badge bg-warning-subtle text-dark border border-warning-subtle px-2 py-1">Deep Learning & CNNs</span>
+                            <span class="badge bg-warning-subtle text-dark border border-warning-subtle px-2 py-1">TensorFlow / Keras</span>
+                            <span class="badge bg-warning-subtle text-dark border border-warning-subtle px-2 py-1">PyTorch Tensors</span>
+                            <span class="badge bg-warning-subtle text-dark border border-warning-subtle px-2 py-1">Model Deployment (Docker/REST)</span>
+                            <span class="badge bg-warning-subtle text-dark border border-warning-subtle px-2 py-1">Advanced Inferential Statistics</span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h6 class="fw-bold text-dark small text-uppercase mb-3">
+                            <i class="bi bi-lightning-charge-fill text-purple me-1"></i> Recommended Learning Priorities & Progress
+                        </h6>
+                        
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between small fw-semibold mb-1">
+                                <span>1. PyTorch Tensor Operations & Neural Networks</span>
+                                <span class="text-purple">70% Completed</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-purple" role="progressbar" style="width: 70%;" aria-valuenow="70" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between small fw-semibold mb-1">
+                                <span>2. Machine Learning Model Deployment (Docker & FastAPI)</span>
+                                <span class="text-info">55% Completed</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-info" role="progressbar" style="width: 55%;" aria-valuenow="55" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between small fw-semibold mb-1">
+                                <span>3. Distributed Data Pipelines & Spark Foundations</span>
+                                <span class="text-warning">40% Completed</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-warning" role="progressbar" style="width: 40%;" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="d-flex justify-content-between small fw-semibold mb-1">
+                                <span>4. LeetCode / HackerRank Algorithmic Mastery</span>
+                                <span class="text-success">85% Completed</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-success" role="progressbar" style="width: 85%;" aria-valuenow="85" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Upcoming Interviews & Schedule Details -->
+        <div class="row g-4 mb-4">
+            <!-- Upcoming Interviews Cards -->
+            <div class="col-lg-6">
+                <div class="card-saas h-100">
                     <div class="card-header-clean">
                         <h6 class="mb-0 fw-bold text-dark">
-                            <i class="bi bi-calendar3 text-purple me-2"></i> Application Calendar
+                            <i class="bi bi-camera-video-fill text-warning me-2"></i> Upcoming Interview Schedule (2 Active)
                         </h6>
-                        <span class="small text-muted" th:text="${#temporals.format(#temporals.createNow(), 'MMMM yyyy')}">November 2026</span>
+                        <a th:href="@{/reminders}" class="btn btn-sm btn-link text-purple p-0 text-decoration-none">Manage Calendar</a>
                     </div>
-                    <div class="card-body-clean">
-                        <div class="p-3 bg-light rounded text-center">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="fw-bold text-purple" th:text="${#temporals.format(#temporals.createNow(), 'EEEE, MMMM dd, yyyy')}">Today</span>
-                                <span class="badge bg-purple text-white">Active Cycle</span>
+                    <div class="card-body-clean p-3">
+                        <!-- Interview 1: Google -->
+                        <div class="p-3 mb-3 rounded-3 border bg-light">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <span class="badge bg-warning text-dark fw-bold mb-1">Google</span>
+                                    <h6 class="fw-bold text-dark mb-0">AI/ML Intern – Technical Round 2</h6>
+                                    <div class="small text-muted">Deep Learning, PyTorch & Scalable ML Pipelines</div>
+                                </div>
+                                <span class="badge bg-warning text-dark"><i class="bi bi-clock me-1"></i> 24 Nov 2026, 2:00 PM</span>
                             </div>
-                            <p class="small text-muted mb-0">
-                                You have <strong th:text="${#lists.size(upcomingReminders)}">3</strong> scheduled tasks and follow-ups this week.
+                            <p class="small text-muted mb-2">
+                                <strong>Preparation Notes:</strong> Review transformer architecture attention formulas, PyTorch tensor indexing, and loss function gradients.
                             </p>
+                            <div class="d-flex align-items-center gap-2">
+                                <a href="https://meet.google.com/demo-google-interview-round2" target="_blank" class="btn btn-sm btn-outline-primary py-1 px-2" style="font-size: 0.8rem;">
+                                    <i class="bi bi-link-45deg me-1"></i> Demo Google Meet Link
+                                </a>
+                                <span class="badge bg-secondary-subtle text-secondary" style="font-size: 0.72rem;">Online Video Round</span>
+                            </div>
+                        </div>
+
+                        <!-- Interview 2: Amazon -->
+                        <div class="p-3 rounded-3 border bg-light">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <span class="badge bg-warning text-dark fw-bold mb-1">Amazon</span>
+                                    <h6 class="fw-bold text-dark mb-0">Software Development Intern – Bar Raiser</h6>
+                                    <div class="small text-muted">Data Structures, Concurrency & Leadership Principles</div>
+                                </div>
+                                <span class="badge bg-warning text-dark"><i class="bi bi-clock me-1"></i> 26 Nov 2026, 11:00 AM</span>
+                            </div>
+                            <p class="small text-muted mb-2">
+                                <strong>Preparation Notes:</strong> Prepare 2 STAR behavioral stories for Customer Obsession & Bias for Action. Review graph traversal (BFS/DFS).
+                            </p>
+                            <div class="d-flex align-items-center gap-2">
+                                <a href="https://chime.aws/demo-amazon-bar-raiser-round" target="_blank" class="btn btn-sm btn-outline-primary py-1 px-2" style="font-size: 0.8rem;">
+                                    <i class="bi bi-link-45deg me-1"></i> Demo Amazon Chime Link
+                                </a>
+                                <span class="badge bg-secondary-subtle text-secondary" style="font-size: 0.72rem;">Online Video Round</span>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Recent Applications Table -->
-            <div class="col-lg-7">
+            <!-- Historical Milestone Timeline -->
+            <div class="col-lg-6">
                 <div class="card-saas h-100">
                     <div class="card-header-clean">
                         <h6 class="mb-0 fw-bold text-dark">
-                            <i class="bi bi-clock-history text-purple me-2"></i> Recent Applications
+                            <i class="bi bi-clock-history text-purple me-2"></i> Historical Journey & Activity Milestones
                         </h6>
-                        <a th:href="@{/applications}" class="btn btn-sm btn-purple-light">View All Applications</a>
+                        <span class="badge bg-light text-muted fw-normal">6-Month Progression</span>
                     </div>
-                    <div class="card-body-clean p-0">
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th class="ps-4">Company & Role</th>
-                                        <th>Date</th>
-                                        <th>Location</th>
-                                        <th>Status</th>
-                                        <th class="text-end pe-4">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr th:if="${#lists.isEmpty(recentApplications)}">
-                                        <td colspan="5" class="text-center p-4 text-muted">No applications found. Click "Add Application" above to begin.</td>
-                                    </tr>
-                                    <tr th:each="app : ${recentApplications}">
-                                        <td class="ps-4">
-                                            <div class="fw-bold text-dark" th:text="${app.companyName}">Company</div>
-                                            <div class="small text-muted" th:text="${app.jobRole}">Role</div>
-                                        </td>
-                                        <td class="small" th:text="${#temporals.format(app.applicationDate, 'dd MMM yyyy')}">01 Jan 2026</td>
-                                        <td class="small text-muted" th:text="${app.location}">Remote</td>
-                                        <td>
-                                            <span class="badge-status" th:classappend="${app.status.cssClass}" th:text="${app.status.displayName}">Applied</span>
-                                        </td>
-                                        <td class="text-end pe-4">
-                                            <a th:href="@{'/applications/' + ${app.id}}" class="btn btn-sm btn-light">
-                                                <i class="bi bi-eye"></i>
-                                            </a>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
+                    <div class="card-body-clean p-3" style="max-height: 440px; overflow-y: auto;">
+                        <div class="timeline-container position-relative ps-3" th:if="${stats.activityTimeline != null}">
+                            <div class="timeline-item mb-3 position-relative ps-3 border-start border-2 border-purple-subtle" th:each="act : ${stats.activityTimeline}">
+                                <div class="d-flex justify-content-between align-items-baseline">
+                                    <h6 class="fw-bold text-dark small mb-0" th:text="${act.title}">Milestone Title</h6>
+                                    <span class="small text-muted" style="font-size: 0.75rem;" th:text="${act.formattedDate}">Date</span>
+                                </div>
+                                <p class="small text-muted mb-1" th:text="${act.description}">Description of the event.</p>
+                                <span class="badge py-1 px-2" th:classappend="${act.badgeClass}" style="font-size: 0.7rem;" th:text="${act.type}">TYPE</span>
+                            </div>
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Recent Applications Table -->
+        <div class="card-saas mb-4">
+            <div class="card-header-clean">
+                <h6 class="mb-0 fw-bold text-dark">
+                    <i class="bi bi-briefcase text-purple me-2"></i> Recent Job Applications (18 Total Tracked)
+                </h6>
+                <a th:href="@{/applications}" class="btn btn-sm btn-purple-light">View All in Table / Kanban</a>
+            </div>
+            <div class="card-body-clean p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">Company & Role</th>
+                                <th>Date</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th class="text-end pe-4">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${#lists.isEmpty(recentApplications)}">
+                                <td colspan="5" class="text-center p-4 text-muted">No applications found. Click "Add Application" above to begin.</td>
+                            </tr>
+                            <tr th:each="app : ${recentApplications}">
+                                <td class="ps-4">
+                                    <div class="fw-bold text-dark" th:text="${app.companyName}">Company</div>
+                                    <div class="small text-muted" th:text="${app.jobRole}">Role</div>
+                                </td>
+                                <td class="small" th:text="${#temporals.format(app.applicationDate, 'dd MMM yyyy')}">01 Jan 2026</td>
+                                <td class="small text-muted" th:text="${app.location}">Remote</td>
+                                <td>
+                                    <span class="badge-status" th:classappend="${app.status.cssClass}" th:text="${app.status.displayName}">Applied</span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <a th:href="@{'/applications/' + ${app.id}}" class="btn btn-sm btn-light">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
@@ -260,6 +405,7 @@
             /*<![CDATA[*/
             window.statusData = /*[[${stats.statusBreakdown}]]*/ {};
             window.trendData = /*[[${stats.monthlyTrend}]]*/ {};
+            window.progressionData = /*[[${stats.scoreProgression}]]*/ {};
             /*]]>*/
         </script>
         <script th:src="@{/js/dashboard-charts.js}"></script>

@@ -24,6 +24,8 @@ function initDashboardCharts() {
             const colorMap = {
                 'Applied': '#6366F1',     // Indigo
                 'In Progress': '#0EA5E9', // Sky Blue
+                'In Review': '#0EA5E9',   // Sky Blue
+                'Shortlisted': '#8B5CF6', // Purple
                 'Interviews': '#F59E0B',  // Amber
                 'Offers': '#10B981',      // Emerald Green
                 'Rejected': '#EF4444'     // Rose Red
@@ -151,6 +153,83 @@ function initDashboardCharts() {
                             ticks: {
                                 stepSize: 1,
                                 precision: 0,
+                                font: { family: 'Plus Jakarta Sans', size: 11, weight: '500' },
+                                color: '#6B7280'
+                            },
+                            grid: {
+                                color: '#F3F4F6'
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                font: { family: 'Plus Jakarta Sans', size: 12, weight: '600' },
+                                color: '#4B5563'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    // 3. Resume Score Progression Line Chart
+    const progressionCanvas = document.getElementById('progressionChart');
+    const progressionEmpty = document.getElementById('progressionEmptyState');
+
+    if (progressionCanvas && window.progressionData) {
+        const labels = Object.keys(window.progressionData);
+        const scores = Object.values(window.progressionData).map(v => Number(v) || 0);
+
+        if (scores.length === 0) {
+            progressionCanvas.style.display = 'none';
+            if (progressionEmpty) progressionEmpty.classList.remove('d-none');
+        } else {
+            progressionCanvas.style.display = 'block';
+            if (progressionEmpty) progressionEmpty.classList.add('d-none');
+
+            new Chart(progressionCanvas, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'ATS Resume Score',
+                        data: scores,
+                        borderColor: '#7C3AED',
+                        backgroundColor: 'rgba(124, 58, 237, 0.1)',
+                        fill: true,
+                        tension: 0.35,
+                        pointBackgroundColor: '#7C3AED',
+                        pointBorderColor: '#FFFFFF',
+                        pointBorderWidth: 2,
+                        pointRadius: 6,
+                        pointHoverRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1E1B4B',
+                            titleFont: { family: 'Plus Jakarta Sans', weight: 'bold', size: 13 },
+                            bodyFont: { family: 'Plus Jakarta Sans', size: 12 },
+                            padding: 10,
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: function (context) {
+                                    return ` ATS Score: ${context.parsed.y} / 100`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 40,
+                            max: 100,
+                            ticks: {
+                                stepSize: 10,
                                 font: { family: 'Plus Jakarta Sans', size: 11, weight: '500' },
                                 color: '#6B7280'
                             },

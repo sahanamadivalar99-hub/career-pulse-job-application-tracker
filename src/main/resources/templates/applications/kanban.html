@@ -82,6 +82,31 @@
                 </div>
             </div>
 
+            <!-- 2.5. SHORTLISTED COLUMN -->
+            <div class="kanban-column" data-status="SHORTLISTED">
+                <div class="kanban-column-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-purple rounded-circle p-1"></span>
+                        <span class="fw-bold text-dark">Shortlisted</span>
+                    </div>
+                    <span class="badge bg-white text-dark shadow-sm column-count" th:text="${#lists.size(groupedApplications.get(T(com.tracker.model.ApplicationStatus).SHORTLISTED))}">0</span>
+                </div>
+                <div class="kanban-cards-container flex-grow-1">
+                    <div class="kanban-card" draggable="true" th:each="app : ${groupedApplications.get(T(com.tracker.model.ApplicationStatus).SHORTLISTED)}" th:data-id="${app.id}">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge badge-shortlisted small">Shortlisted</span>
+                            <span class="text-muted small" th:text="${#temporals.format(app.applicationDate, 'dd MMM')}">01 Jan</span>
+                        </div>
+                        <h6 class="fw-bold text-dark mb-1" th:text="${app.companyName}">Accenture</h6>
+                        <div class="small text-muted mb-2" th:text="${app.jobRole}">Graduate Trainee</div>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <span class="small text-muted"><i class="bi bi-geo-alt me-1"></i><span th:text="${app.location != null ? app.location : 'Remote'}">Location</span></span>
+                            <a th:href="@{'/applications/' + ${app.id}}" class="btn btn-sm btn-link p-0 text-purple"><i class="bi bi-arrow-right-circle"></i></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- 3. INTERVIEW COLUMN -->
             <div class="kanban-column" data-status="INTERVIEW">
                 <div class="kanban-column-header">

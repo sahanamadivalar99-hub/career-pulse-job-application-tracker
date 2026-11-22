@@ -7,17 +7,29 @@ public class DashboardStatsDto {
     private long totalApplications;
     private long appliedCount;
     private long inReviewCount;
+    private long shortlistedCount;
     private long interviewCount;
     private long offerCount;
     private long rejectedCount;
+    private long activeApplicationsCount;
+    private long interviewsAttendedCount;
+    private long upcomingInterviewsCount;
+    private int successRate;
     private long pendingRemindersCount;
     private int latestAtsScore;
+    private int resumeScoreImprovement;
 
     // Monthly data for chart (Month name -> Count)
     private Map<String, Long> monthlyTrend;
 
     // Status breakdown for donut chart
     private Map<String, Long> statusBreakdown;
+
+    // Resume score progression over time (Month/Version -> Score)
+    private Map<String, Integer> scoreProgression;
+
+    // Activity timeline items
+    private List<ActivityTimelineItemDto> activityTimeline;
 
     public DashboardStatsDto() {}
 
@@ -99,5 +111,69 @@ public class DashboardStatsDto {
 
     public void setStatusBreakdown(Map<String, Long> statusBreakdown) {
         this.statusBreakdown = statusBreakdown;
+    }
+
+    public long getShortlistedCount() {
+        return shortlistedCount;
+    }
+
+    public void setShortlistedCount(long shortlistedCount) {
+        this.shortlistedCount = shortlistedCount;
+    }
+
+    public long getActiveApplicationsCount() {
+        return activeApplicationsCount;
+    }
+
+    public void setActiveApplicationsCount(long activeApplicationsCount) {
+        this.activeApplicationsCount = activeApplicationsCount;
+    }
+
+    public long getInterviewsAttendedCount() {
+        return interviewsAttendedCount;
+    }
+
+    public void setInterviewsAttendedCount(long interviewsAttendedCount) {
+        this.interviewsAttendedCount = interviewsAttendedCount;
+    }
+
+    public long getUpcomingInterviewsCount() {
+        return upcomingInterviewsCount;
+    }
+
+    public void setUpcomingInterviewsCount(long upcomingInterviewsCount) {
+        this.upcomingInterviewsCount = upcomingInterviewsCount;
+    }
+
+    public int getSuccessRate() {
+        return successRate;
+    }
+
+    public void setSuccessRate(int successRate) {
+        this.successRate = successRate;
+    }
+
+    public int getResumeScoreImprovement() {
+        return resumeScoreImprovement;
+    }
+
+    public void setResumeScoreImprovement(int resumeScoreImprovement) {
+        this.resumeScoreImprovement = resumeScoreImprovement;
+    }
+
+    public Map<String, Integer> getScoreProgression() {
+        return scoreProgression;
+    }
+
+    public void setScoreProgression(Map<String, Integer> scoreProgression) {
+        this.scoreProgression = scoreProgression;
+    }
+
+    public List<ActivityTimelineItemDto> getActivityTimeline() {
+        return activityTimeline;
+    }
+
+    public void setActivityTimeline(List<ActivityTimelineItemDto> activityTimeline) {
+        this.activityTimeline = activityTimeline;
     }
 }

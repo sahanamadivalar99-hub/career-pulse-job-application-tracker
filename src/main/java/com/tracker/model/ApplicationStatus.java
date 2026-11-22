@@ -3,6 +3,7 @@ package com.tracker.model;
 public enum ApplicationStatus {
     APPLIED("Applied", "badge-applied", "bg-primary"),
     IN_REVIEW("In Review", "badge-review", "bg-info"),
+    SHORTLISTED("Shortlisted", "badge-shortlisted", "bg-purple"),
     INTERVIEW("Interview", "badge-interview", "bg-warning"),
     OFFER("Offer", "badge-offer", "bg-success"),
     REJECTED("Rejected", "badge-rejected", "bg-danger");

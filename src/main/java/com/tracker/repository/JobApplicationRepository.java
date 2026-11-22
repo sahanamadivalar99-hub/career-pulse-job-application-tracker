@@ -4,6 +4,7 @@ import com.tracker.model.ApplicationStatus;
 import com.tracker.model.JobApplication;
 import com.tracker.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -57,6 +58,12 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     boolean existsByCompanyNameAndJobRole(String companyName, String jobRole);
     boolean existsByCompanyNameAndJobRoleAndUser(String companyName, String jobRole, User user);
+    Optional<JobApplication> findByCompanyNameAndJobRoleAndUser(String companyName, String jobRole, User user);
+    long countByUserAndIsDemoTrue(User user);
+
+    @Modifying
+    @Query("DELETE FROM JobApplication a WHERE a.user = :user AND a.isDemo = true")
+    void deleteByUserAndIsDemoTrue(@Param("user") User user);
 
     List<JobApplication> findByUserIsNull();
 

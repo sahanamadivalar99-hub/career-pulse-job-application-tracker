@@ -94,22 +94,41 @@
 
                     <div class="col-md-6">
                         <label class="text-muted small mb-1">Education Background</label>
-                        <div class="fw-semibold text-dark fs-6" th:text="${user.education}">B.E. Engineering Student</div>
+                        <div class="fw-semibold text-dark fs-6" th:text="${user.education}">B.E. Computer Science and Engineering – AI & Data Science</div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="text-muted small mb-1">University / College</label>
+                        <div class="fw-semibold text-dark fs-6" th:text="${user.university != null ? user.university : 'Sapthagiri NPS University'}">Sapthagiri NPS University</div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="text-muted small mb-1">Graduation Year</label>
+                        <div class="fw-semibold text-dark fs-6" th:text="${user.graduationYear != null ? user.graduationYear : '2029'}">2029</div>
                     </div>
 
                     <div class="col-md-6">
                         <label class="text-muted small mb-1">Career Goal / Target Role</label>
-                        <div class="fw-semibold text-dark fs-6" th:text="${user.targetRole}">Java Full Stack Developer / AI & Data Engineer</div>
+                        <div class="fw-semibold text-dark fs-6" th:text="${user.targetRole}">Aspiring AI & Data Engineer</div>
                     </div>
 
                     <div class="col-md-6">
                         <label class="text-muted small mb-1">Preferred Work Location</label>
-                        <div class="fw-semibold text-dark fs-6" th:text="${user.preferredLocation}">Bengaluru</div>
+                        <div class="fw-semibold text-dark fs-6" th:text="${user.preferredLocation}">Bangalore</div>
                     </div>
 
                     <div class="col-md-6">
                         <label class="text-muted small mb-1">Employment Preference</label>
                         <div class="fw-semibold text-dark fs-6" th:text="${user.preferredEmployment}">Internship and Full-Time</div>
+                    </div>
+
+                    <div class="col-12" th:if="${user.skills != null || user.isDemoUser()}">
+                        <label class="text-muted small mb-2">Core Skills & Competencies</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="badge bg-purple-subtle text-purple px-2 py-1" th:each="skill : ${#strings.arraySplit(user.skills != null ? user.skills : 'Python, Java, SQL, Machine Learning, Data Structures, HTML, CSS, JavaScript, Git, Data Analysis', ',')}">
+                                <i class="bi bi-check2 me-1"></i><span th:text="${#strings.trim(skill)}">Skill</span>
+                            </span>
+                        </div>
                     </div>
                 </div>
             </div>

@@ -45,6 +45,9 @@ public class Reminder {
     @JoinColumn(name = "user_id")
     private User user;
 
+    @Column(name = "is_demo")
+    private Boolean isDemo = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -136,5 +139,13 @@ public class Reminder {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public Boolean getIsDemo() {
+        return isDemo;
+    }
+
+    public void setIsDemo(Boolean isDemo) {
+        this.isDemo = isDemo;
     }
 }

@@ -1,8 +1,11 @@
 package com.tracker.service;
 
+import com.tracker.dto.ActivityTimelineItemDto;
 import com.tracker.dto.DashboardStatsDto;
 import com.tracker.model.ApplicationStatus;
 import com.tracker.model.JobApplication;
+import com.tracker.model.Reminder;
+import com.tracker.model.ReminderType;
 import com.tracker.model.ResumeAnalysis;
 import com.tracker.model.User;
 import com.tracker.repository.JobApplicationRepository;
@@ -13,6 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
@@ -149,27 +154,55 @@ public class JobApplicationService {
         long total = applicationRepository.countByUser(user);
         long applied = applicationRepository.countByUserAndStatus(user, ApplicationStatus.APPLIED);
         long inReview = applicationRepository.countByUserAndStatus(user, ApplicationStatus.IN_REVIEW);
+        long shortlisted = applicationRepository.countByUserAndStatus(user, ApplicationStatus.SHORTLISTED);
         long interview = applicationRepository.countByUserAndStatus(user, ApplicationStatus.INTERVIEW);
         long offer = applicationRepository.countByUserAndStatus(user, ApplicationStatus.OFFER);
         long rejected = applicationRepository.countByUserAndStatus(user, ApplicationStatus.REJECTED);
         long reminders = reminderRepository.countByUserAndCompletedFalse(user);
 
+        long attendedInterviews = reminderRepository.countByUserAndTypeAndCompletedTrue(user, ReminderType.INTERVIEW);
+        long upcomingInterviews = reminderRepository.countByUserAndTypeAndCompletedFalse(user, ReminderType.INTERVIEW);
+        long activeApplications = applied + inReview + shortlisted + interview;
+        int successRate = total > 0 ? (int) Math.round(((double) (interview + offer + shortlisted) / total) * 100) : 0;
+
         stats.setTotalApplications(total);
         stats.setAppliedCount(applied);
         stats.setInReviewCount(inReview);
+        stats.setShortlistedCount(shortlisted);
         stats.setInterviewCount(interview);
         stats.setOfferCount(offer);
         stats.setRejectedCount(rejected);
+        stats.setActiveApplicationsCount(activeApplications);
+        stats.setInterviewsAttendedCount(attendedInterviews);
+        stats.setUpcomingInterviewsCount(upcomingInterviews);
+        stats.setSuccessRate(successRate);
         stats.setPendingRemindersCount(reminders);
 
-        // Latest ATS score for this user
-        Optional<ResumeAnalysis> latestAnalysis = resumeAnalysisRepository.findTopByResumeUserOrderByAnalyzedAtDesc(user);
-        stats.setLatestAtsScore(latestAnalysis.map(ResumeAnalysis::getAtsScore).orElse(0));
+        // Historical ATS analyses & progression
+        List<ResumeAnalysis> historicalAnalyses = resumeAnalysisRepository.findAllByResumeUserOrderByAnalyzedAtAsc(user);
+        Map<String, Integer> scoreMap = new LinkedHashMap<>();
+        DateTimeFormatter scoreMonthFmt = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH);
+        for (ResumeAnalysis ra : historicalAnalyses) {
+            String label = ra.getAnalyzedAt().format(scoreMonthFmt);
+            scoreMap.put(label, ra.getAtsScore());
+        }
+        stats.setScoreProgression(scoreMap);
+
+        if (!historicalAnalyses.isEmpty()) {
+            int firstScore = historicalAnalyses.get(0).getAtsScore();
+            int lastScore = historicalAnalyses.get(historicalAnalyses.size() - 1).getAtsScore();
+            stats.setLatestAtsScore(lastScore);
+            stats.setResumeScoreImprovement(lastScore - firstScore);
+        } else {
+            stats.setLatestAtsScore(0);
+            stats.setResumeScoreImprovement(0);
+        }
 
         // Status breakdown for Doughnut Chart
         Map<String, Long> breakdown = new LinkedHashMap<>();
         breakdown.put("Applied", applied);
-        breakdown.put("In Progress", inReview);
+        breakdown.put("In Review", inReview);
+        breakdown.put("Shortlisted", shortlisted);
         breakdown.put("Interviews", interview);
         breakdown.put("Offers", offer);
         breakdown.put("Rejected", rejected);
@@ -202,6 +235,86 @@ public class JobApplicationService {
         }
         stats.setMonthlyTrend(monthly);
 
+        // Chronological activity timeline
+        stats.setActivityTimeline(buildActivityTimeline(user, all, historicalAnalyses));
+
         return stats;
+    }
+
+    private List<ActivityTimelineItemDto> buildActivityTimeline(User user, List<JobApplication> apps, List<ResumeAnalysis> analyses) {
+        List<ActivityTimelineItemDto> timeline = new ArrayList<>();
+        DateTimeFormatter dtf = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
+
+        if (user != null && user.getCreatedAt() != null) {
+            timeline.add(new ActivityTimelineItemDto(
+                    "Created CareerPulse Account",
+                    "Completed profile onboarding and established career goal: " + (user.getTargetRole() != null ? user.getTargetRole() : "AI & Data Engineer"),
+                    user.getCreatedAt(),
+                    user.getCreatedAt().format(dtf),
+                    "ACCOUNT",
+                    "bi-person-check-fill",
+                    "bg-primary"
+            ));
+        }
+
+        // Resume milestones
+        int ver = 1;
+        for (ResumeAnalysis ra : analyses) {
+            timeline.add(new ActivityTimelineItemDto(
+                    "Resume Analysis v" + ver + " Completed (" + ra.getAtsScore() + "/100)",
+                    "Extracted skills and evaluated ATS compatibility. Identified key areas for optimization.",
+                    ra.getAnalyzedAt(),
+                    ra.getAnalyzedAt().format(dtf),
+                    "RESUME",
+                    "bi-file-earmark-check-fill",
+                    "bg-purple"
+            ));
+            ver++;
+        }
+
+        // Interview reminders & outcomes
+        List<Reminder> interviewReminders = reminderRepository.findAllByUserAndTypeOrderByReminderDateDesc(user, ReminderType.INTERVIEW);
+        for (Reminder rem : interviewReminders) {
+            LocalDateTime ts = rem.getReminderDate().atTime(rem.getReminderTime() != null ? rem.getReminderTime() : LocalTime.of(10, 0));
+            boolean completed = rem.isCompleted();
+            timeline.add(new ActivityTimelineItemDto(
+                    rem.getTitle(),
+                    rem.getNotes() != null && !rem.getNotes().isBlank() ? rem.getNotes() : (completed ? "Interview completed." : "Upcoming interview scheduled."),
+                    ts,
+                    ts.format(dtf),
+                    "INTERVIEW",
+                    completed ? "bi-check2-circle" : "bi-calendar-event-fill",
+                    completed ? "bg-success" : "bg-warning"
+            ));
+        }
+
+        // Key application submissions (Top 6 most significant)
+        for (JobApplication a : apps) {
+            if (a.getApplicationDate() != null) {
+                LocalDateTime appTs = a.getApplicationDate().atTime(11, 0);
+                String badge = switch (a.getStatus()) {
+                    case OFFER -> "bg-success";
+                    case INTERVIEW -> "bg-warning";
+                    case SHORTLISTED -> "bg-purple";
+                    case REJECTED -> "bg-danger";
+                    default -> "bg-info";
+                };
+                timeline.add(new ActivityTimelineItemDto(
+                        "Application: " + a.getCompanyName() + " – " + a.getJobRole(),
+                        "Status: " + a.getStatus().getDisplayName() + " | Location: " + a.getLocation(),
+                        appTs,
+                        appTs.format(dtf),
+                        "APPLICATION",
+                        "bi-briefcase-fill",
+                        badge
+                ));
+            }
+        }
+
+        // Sort chronologically descending
+        timeline.sort((a, b) -> b.getTimestamp().compareTo(a.getTimestamp()));
+
+        // Limit to top 15 most relevant activity events
+        return timeline.size() > 15 ? timeline.subList(0, 15) : timeline;
     }
 }
