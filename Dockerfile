@@ -21,8 +21,11 @@ WORKDIR /app
 # Copy the built jar to target/job-tracker-1.0.0.jar
 COPY --from=builder /app/target/job-tracker-1.0.0.jar target/job-tracker-1.0.0.jar
 
-# Expose web port 8080
+# Create runtime directories for persistent uploads and local fallback DB
+RUN mkdir -p /app/data /app/uploads/resumes
+
+# Expose default web port
 EXPOSE 8080
 
-# Run target/job-tracker-1.0.0.jar on port 8080
-ENTRYPOINT ["java", "-jar", "target/job-tracker-1.0.0.jar"]
+# Run target/job-tracker-1.0.0.jar binding dynamically to Render's $PORT
+ENTRYPOINT ["sh", "-c", "java -Dserver.port=${PORT:-8080} -jar target/job-tracker-1.0.0.jar"]

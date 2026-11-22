@@ -46,6 +46,8 @@ public class SecurityConfig {
             .authenticationProvider(authenticationProvider())
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
+                    "/health",
+                    "/ping",
                     "/login",
                     "/register",
                     "/forgot-password",

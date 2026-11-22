@@ -67,4 +67,11 @@ public class DashboardControllerTest {
                 .andExpect(view().name("auth/register"))
                 .andExpect(model().attributeExists("user"));
     }
+
+    @Test
+    public void testHealthEndpointPermittedWithoutAuth() throws Exception {
+        mockMvc.perform(get("/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+    }
 }

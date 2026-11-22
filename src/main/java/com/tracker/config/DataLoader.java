@@ -42,11 +42,17 @@ public class DataLoader implements CommandLineRunner {
     private JobMatchRepository jobMatchRepository;
 
     @Override
-    public void run(String... args) throws Exception {
+    public void run(String... args) {
         log.info("CareerPulse DataSeeder initializing...");
-        User demoUser = demoDataService.seedOrUpdateDemoData();
-        migrateOrphanedRecords(demoUser);
-        log.info("CareerPulse DataSeeder initialization complete.");
+        try {
+            User demoUser = demoDataService.seedOrUpdateDemoData();
+            if (demoUser != null) {
+                migrateOrphanedRecords(demoUser);
+            }
+            log.info("CareerPulse DataSeeder initialization complete.");
+        } catch (Exception e) {
+            log.warn("CareerPulse DataSeeder notice: initialization deferred or encountered: {}. The server is running normally and user can restore demo data from the UI.", e.getMessage());
+        }
     }
 
     private void migrateOrphanedRecords(User user) {

@@ -64,12 +64,25 @@ public class DemoDataService {
 
     @Transactional
     public User seedOrUpdateDemoProfile() {
-        User user = userRepository.findByEmailIgnoreCase(DEMO_EMAIL)
-                .or(() -> userRepository.findByUsername("developer"))
-                .orElseGet(User::new);
+        Optional<User> byEmail = userRepository.findByEmailIgnoreCase(DEMO_EMAIL);
+        Optional<User> byUsername = userRepository.findByUsername("developer");
 
-        user.setUsername("developer");
+        User user;
+        if (byEmail.isPresent()) {
+            user = byEmail.get();
+        } else if (byUsername.isPresent()) {
+            user = byUsername.get();
+        } else {
+            user = new User();
+            user.setUsername("developer");
+        }
+
         user.setEmail(DEMO_EMAIL);
+        if (user.getUsername() == null || user.getUsername().isBlank()) {
+            user.setUsername("developer");
+        } else if (!"developer".equals(user.getUsername()) && byUsername.isEmpty()) {
+            user.setUsername("developer");
+        }
         user.setFullName("Sahana Madivalar");
         user.setPassword(passwordEncoder.encode("Sahana@123"));
         user.setPhone("+91 98765 43210");
