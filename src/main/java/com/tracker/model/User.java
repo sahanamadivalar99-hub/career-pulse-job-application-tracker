@@ -80,9 +80,9 @@ public class User {
     public User() {}
 
     public User(String username, String fullName, String email, String targetRole) {
-        this.username = username;
-        this.fullName = fullName;
-        this.email = email;
+        this.username = username != null ? username.trim() : null;
+        this.fullName = fullName != null ? fullName.trim() : null;
+        this.email = email != null ? email.trim().toLowerCase() : null;
         this.targetRole = targetRole;
         this.createdAt = LocalDateTime.now();
     }
@@ -100,7 +100,7 @@ public class User {
     }
 
     public void setUsername(String username) {
-        this.username = username;
+        this.username = username != null ? username.trim() : null;
     }
 
     public String getPassword() {
@@ -116,7 +116,7 @@ public class User {
     }
 
     public void setFullName(String fullName) {
-        this.fullName = fullName;
+        this.fullName = fullName != null ? fullName.trim() : null;
     }
 
     public String getEmail() {
@@ -124,7 +124,7 @@ public class User {
     }
 
     public void setEmail(String email) {
-        this.email = email;
+        this.email = email != null ? email.trim().toLowerCase() : null;
     }
 
     public String getTargetRole() {

@@ -86,4 +86,14 @@ public class DashboardControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/dashboard"));
     }
+
+    @Test
+    public void testDemoLoginWithInvalidPasswordFails() throws Exception {
+        mockMvc.perform(post("/login")
+                .param("email", "sahana.Bengaluru@example.com")
+                .param("password", "WrongPassword@999")
+                .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?error=true"));
+    }
 }
