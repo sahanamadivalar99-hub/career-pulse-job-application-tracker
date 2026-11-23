@@ -3,6 +3,9 @@ package com.tracker.controller;
 import com.tracker.model.User;
 import com.tracker.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -17,6 +20,10 @@ public class GlobalControllerAdvice {
 
     @ModelAttribute("currentUser")
     public User populateCurrentUser() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
+            return null;
+        }
         try {
             return userService.getCurrentUser();
         } catch (Exception e) {
