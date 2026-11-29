@@ -22,7 +22,13 @@ public class AuthController {
                                 @RequestParam(value = "logout", required = false) String logout,
                                 Model model) {
         if (error != null) {
-            model.addAttribute("errorMessage", "Invalid email address or password. Please try again.");
+            if ("access_denied".equalsIgnoreCase(error)) {
+                model.addAttribute("errorMessage", "Access denied. Please sign in to access that page.");
+            } else if ("session_expired".equalsIgnoreCase(error)) {
+                model.addAttribute("errorMessage", "Your session has expired. Please sign in again.");
+            } else {
+                model.addAttribute("errorMessage", "Invalid email address or password. Please try again.");
+            }
         }
         if (logout != null) {
             model.addAttribute("successMessage", "You have been logged out successfully.");

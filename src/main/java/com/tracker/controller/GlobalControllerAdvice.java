@@ -3,6 +3,7 @@ package com.tracker.controller;
 import com.tracker.model.User;
 import com.tracker.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -35,5 +36,15 @@ public class GlobalControllerAdvice {
     public String handleMaxSizeException(MaxUploadSizeExceededException exc, RedirectAttributes redirectAttributes) {
         redirectAttributes.addFlashAttribute("errorMessage", "Uploaded file exceeds the maximum allowed limit of 15MB. Please upload a smaller PDF resume.");
         return "redirect:/resume-analyzer";
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public String handleAccessDeniedException(AccessDeniedException exc, RedirectAttributes redirectAttributes) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
+            return "redirect:/login";
+        }
+        redirectAttributes.addFlashAttribute("errorMessage", "You do not have permission to access that resource.");
+        return "redirect:/dashboard";
     }
 }

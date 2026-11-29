@@ -47,22 +47,29 @@ public class CustomUserDetailsService implements UserDetailsService {
                 || "developer".equalsIgnoreCase(cleanId)
                 || "sahana".equalsIgnoreCase(cleanId);
 
-        Optional<User> userOpt = userRepository.findByEmailIgnoreCase(cleanId)
-                .or(() -> userRepository.findByUsernameIgnoreCase(cleanId));
+        Optional<User> userOpt;
+        try {
+            userOpt = userRepository.findByEmailIgnoreCase(cleanId)
+                    .or(() -> userRepository.findByUsernameIgnoreCase(cleanId));
+        } catch (Exception ex) {
+            log.error("Database error while loading user '{}': {}", cleanId, ex.getMessage());
+            throw new UsernameNotFoundException("Unable to query database during authentication: " + ex.getMessage(), ex);
+        }
 
         User user;
         if (userOpt.isPresent()) {
             user = userOpt.get();
-            // If it's the demo account, ensure password matches Sahana@123 and demo records are present
+            // If it's the demo account, ensure password exists and data is present safely
             if (isDemoIdentifier || Boolean.TRUE.equals(user.getIsDemo())) {
                 try {
-                    if (applicationRepository.countByUser(user) == 0) {
-                        log.info("Demo user '{}' has 0 records; triggering self-healing seed...", cleanId);
-                        user = demoDataService.seedOrUpdateDemoData();
-                    } else if (!passwordEncoder.matches("Sahana@123", user.getPassword())) {
+                    if (user.getPassword() == null || user.getPassword().isBlank()) {
                         user.setPassword(passwordEncoder.encode("Sahana@123"));
                         user.setEnabled(true);
                         user = userRepository.save(user);
+                    }
+                    if (applicationRepository.countByUser(user) == 0) {
+                        log.info("Demo user '{}' has 0 records; triggering self-healing seed...", cleanId);
+                        user = demoDataService.seedOrUpdateDemoData();
                     }
                 } catch (Exception ex) {
                     log.warn("Notice: demo data auto-check during login encountered: {}", ex.getMessage());

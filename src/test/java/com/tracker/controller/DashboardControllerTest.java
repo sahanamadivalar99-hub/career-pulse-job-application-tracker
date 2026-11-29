@@ -96,4 +96,19 @@ public class DashboardControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login?error=true"));
     }
+
+    @Test
+    public void testErrorEndpointAccessibleWithoutAuth() throws Exception {
+        mockMvc.perform(get("/error")
+                .accept(org.springframework.http.MediaType.TEXT_HTML)
+                .requestAttr("jakarta.servlet.error.status_code", 404))
+                .andExpect(status().isNotFound())
+                .andExpect(view().name("error"));
+    }
+
+    @Test
+    public void testStaticCssAccessibleWithoutAuth() throws Exception {
+        mockMvc.perform(get("/css/custom.css"))
+                .andExpect(status().isOk());
+    }
 }
