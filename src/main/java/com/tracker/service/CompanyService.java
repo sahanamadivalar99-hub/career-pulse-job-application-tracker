@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,14 +30,28 @@ public class CompanyService {
     }
 
     public List<Company> getCompaniesForUser(User user) {
-        if (user != null) {
-            long count = companyRepository.countByUser(user);
-            if (count == 0) {
-                seedTargetCompaniesForUser(user);
+        try {
+            if (user != null) {
+                long userCount = companyRepository.countByUser(user);
+                long totalCount = companyRepository.count();
+                // If user has fewer than 10 companies or total is fewer than 15, seed or link them safely
+                if (userCount < 10 || totalCount < 15) {
+                    seedTargetCompaniesForUser(user);
+                }
+                List<Company> list = companyRepository.findAllByUserOrUserIsNullOrderByNameAsc(user);
+                if (list != null && !list.isEmpty()) {
+                    return list;
+                }
             }
-            return companyRepository.findAllByUserOrUserIsNullOrderByNameAsc(user);
+            return companyRepository.findAllByOrderByNameAsc();
+        } catch (Exception ex) {
+            log.error("Error loading companies for user: {}", ex.getMessage(), ex);
+            try {
+                return companyRepository.findAllByOrderByNameAsc();
+            } catch (Exception e) {
+                return Collections.emptyList();
+            }
         }
-        return companyRepository.findAllByOrderByNameAsc();
     }
 
     public List<Company> searchCompanies(String keyword) {
@@ -45,13 +60,19 @@ public class CompanyService {
     }
 
     public List<Company> searchCompanies(String keyword, User user) {
-        if (keyword == null || keyword.trim().isEmpty()) {
+        try {
+            if (keyword == null || keyword.trim().isEmpty()) {
+                return getCompaniesForUser(user);
+            }
+            String clean = keyword.trim();
+            if (user != null) {
+                return companyRepository.searchCompaniesByUser(user, clean);
+            }
+            return companyRepository.findByNameContainingIgnoreCaseOrIndustryContainingIgnoreCase(clean, clean);
+        } catch (Exception ex) {
+            log.error("Error searching companies with keyword '{}': {}", keyword, ex.getMessage(), ex);
             return getCompaniesForUser(user);
         }
-        if (user != null) {
-            return companyRepository.searchCompaniesByUser(user, keyword.trim());
-        }
-        return companyRepository.findByNameContainingIgnoreCaseOrIndustryContainingIgnoreCase(keyword.trim(), keyword.trim());
     }
 
     public Optional<Company> getCompanyById(Long id) {
@@ -66,11 +87,30 @@ public class CompanyService {
 
     @Transactional
     public Company saveCompany(Company company, User user) {
+        if (company == null) return null;
         if (company.getUser() == null && user != null) {
             company.setUser(user);
         }
         if (company.getRating() == null) {
             company.setRating(4.0);
+        }
+        String cleanName = company.getName() != null ? company.getName().trim() : "";
+        Optional<Company> existing = companyRepository.findByNameIgnoreCase(cleanName);
+        if (existing.isPresent()) {
+            Company comp = existing.get();
+            if (company.getIndustry() != null && !company.getIndustry().isBlank()) {
+                comp.setIndustry(company.getIndustry().trim());
+            }
+            if (company.getLocation() != null && !company.getLocation().isBlank()) {
+                comp.setLocation(company.getLocation().trim());
+            }
+            if (company.getWebsite() != null && !company.getWebsite().isBlank()) {
+                comp.setWebsite(company.getWebsite().trim());
+            }
+            if (user != null) {
+                comp.setUser(user);
+            }
+            return companyRepository.save(comp);
         }
         return companyRepository.save(company);
     }
@@ -93,6 +133,17 @@ public class CompanyService {
             return existing.get();
         }
 
+        // Also check if company exists globally
+        Optional<Company> globalExisting = companyRepository.findByNameIgnoreCase(cleanName);
+        if (globalExisting.isPresent()) {
+            Company c = globalExisting.get();
+            if (user != null && c.getUser() == null) {
+                c.setUser(user);
+                companyRepository.save(c);
+            }
+            return c;
+        }
+
         Company c = new Company();
         c.setName(cleanName);
         c.setLocation(location);
@@ -110,19 +161,24 @@ public class CompanyService {
 
     @Transactional
     public void deleteCompany(Long id, User user) {
-        if (user != null) {
-            Optional<Company> opt = companyRepository.findByIdAndUser(id, user);
-            if (opt.isPresent()) {
-                companyRepository.delete(opt.get());
-                return;
+        if (id == null) return;
+        try {
+            if (user != null) {
+                Optional<Company> opt = companyRepository.findByIdAndUser(id, user);
+                if (opt.isPresent()) {
+                    companyRepository.delete(opt.get());
+                    return;
+                }
+                Optional<Company> global = companyRepository.findById(id);
+                if (global.isPresent() && global.get().getUser() == null) {
+                    companyRepository.delete(global.get());
+                    return;
+                }
+            } else {
+                companyRepository.deleteById(id);
             }
-            Optional<Company> global = companyRepository.findById(id);
-            if (global.isPresent() && global.get().getUser() == null) {
-                companyRepository.delete(global.get());
-                return;
-            }
-        } else {
-            companyRepository.deleteById(id);
+        } catch (Exception ex) {
+            log.error("Error deleting company ID {}: {}", id, ex.getMessage(), ex);
         }
     }
 
@@ -150,11 +206,36 @@ public class CompanyService {
         );
 
         for (Company c : defaultCompanies) {
-            if (companyRepository.findByNameIgnoreCaseAndUser(c.getName(), user).isEmpty()) {
-                c.setNotes("Top target technology employer in Bangalore actively recruiting for engineering, AI/ML, and cloud roles.");
-                companyRepository.save(c);
+            String compName = c.getName().trim();
+            try {
+                // Check if company exists globally or for this user
+                Optional<Company> existing = companyRepository.findByNameIgnoreCase(compName);
+                if (existing.isPresent()) {
+                    Company comp = existing.get();
+                    if (comp.getUser() == null) {
+                        comp.setUser(user);
+                    }
+                    if (comp.getIndustry() == null || comp.getIndustry().isBlank()) {
+                        comp.setIndustry(c.getIndustry());
+                    }
+                    if (comp.getLocation() == null || comp.getLocation().isBlank()) {
+                        comp.setLocation(c.getLocation());
+                    }
+                    if (comp.getWebsite() == null || comp.getWebsite().isBlank()) {
+                        comp.setWebsite(c.getWebsite());
+                    }
+                    if (comp.getRating() == null) {
+                        comp.setRating(c.getRating());
+                    }
+                    companyRepository.save(comp);
+                } else {
+                    c.setNotes("Top target technology employer in Bangalore actively recruiting for engineering, AI/ML, and cloud roles.");
+                    companyRepository.save(c);
+                }
+            } catch (Exception ex) {
+                log.warn("Notice: could not seed company '{}': {}", compName, ex.getMessage());
             }
         }
-        log.info("Seeded 15 target companies for user '{}'.", user.getEmail());
+        log.info("Finished seeding/updating target companies for user '{}'.", user.getEmail());
     }
 }

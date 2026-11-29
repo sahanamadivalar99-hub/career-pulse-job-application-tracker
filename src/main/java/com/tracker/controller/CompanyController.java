@@ -12,6 +12,9 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.Collections;
+import java.util.List;
+
 @Controller
 @RequestMapping("/companies")
 public class CompanyController {
@@ -24,8 +27,14 @@ public class CompanyController {
 
     @GetMapping
     public String viewCompanies(@RequestParam(value = "keyword", required = false) String keyword, Model model) {
-        User currentUser = userService.getCurrentUser();
-        model.addAttribute("companies", companyService.searchCompanies(keyword, currentUser));
+        try {
+            User currentUser = userService.getCurrentUser();
+            List<Company> list = companyService.searchCompanies(keyword, currentUser);
+            model.addAttribute("companies", list != null ? list : Collections.emptyList());
+        } catch (Exception ex) {
+            model.addAttribute("companies", Collections.emptyList());
+            model.addAttribute("errorMessage", "Notice: Loading companies in safe mode.");
+        }
         model.addAttribute("keyword", keyword);
         model.addAttribute("newCompany", new Company());
         model.addAttribute("activePage", "companies");
@@ -40,17 +49,25 @@ public class CompanyController {
             redirectAttributes.addFlashAttribute("errorMessage", "Company name is required.");
             return "redirect:/companies";
         }
-        User currentUser = userService.getCurrentUser();
-        companyService.saveCompany(company, currentUser);
-        redirectAttributes.addFlashAttribute("successMessage", "Company saved successfully!");
+        try {
+            User currentUser = userService.getCurrentUser();
+            companyService.saveCompany(company, currentUser);
+            redirectAttributes.addFlashAttribute("successMessage", "Company saved successfully!");
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Could not save company: " + ex.getMessage());
+        }
         return "redirect:/companies";
     }
 
     @GetMapping("/delete/{id}")
     public String deleteCompany(@PathVariable("id") Long id, RedirectAttributes redirectAttributes) {
-        User currentUser = userService.getCurrentUser();
-        companyService.deleteCompany(id, currentUser);
-        redirectAttributes.addFlashAttribute("successMessage", "Company removed.");
+        try {
+            User currentUser = userService.getCurrentUser();
+            companyService.deleteCompany(id, currentUser);
+            redirectAttributes.addFlashAttribute("successMessage", "Company removed.");
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Could not remove company: " + ex.getMessage());
+        }
         return "redirect:/companies";
     }
 }

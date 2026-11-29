@@ -23,7 +23,8 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
 
     List<Company> findAllByUserOrderByNameAsc(User user);
 
-    List<Company> findAllByUserOrUserIsNullOrderByNameAsc(User user);
+    @Query("SELECT c FROM Company c WHERE (c.user = :user OR c.user IS NULL) ORDER BY c.name ASC")
+    List<Company> findAllByUserOrUserIsNullOrderByNameAsc(@Param("user") User user);
 
     List<Company> findByUserIsNull();
 
@@ -31,8 +32,8 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
 
     @Query("SELECT c FROM Company c WHERE (c.user = :user OR c.user IS NULL) AND " +
            "(LOWER(c.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           "LOWER(c.industry) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           "LOWER(c.location) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+           "(c.industry IS NOT NULL AND LOWER(c.industry) LIKE LOWER(CONCAT('%', :keyword, '%'))) OR " +
+           "(c.location IS NOT NULL AND LOWER(c.location) LIKE LOWER(CONCAT('%', :keyword, '%')))) " +
            "ORDER BY c.name ASC")
     List<Company> searchCompaniesByUser(@Param("user") User user, @Param("keyword") String keyword);
 
