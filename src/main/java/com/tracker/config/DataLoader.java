@@ -41,6 +41,9 @@ public class DataLoader implements CommandLineRunner {
     @Autowired
     private JobMatchRepository jobMatchRepository;
 
+    @Autowired
+    private CompanyRepository companyRepository;
+
     @Override
     public void run(String... args) {
         log.info("CareerPulse DataSeeder initializing...");
@@ -84,6 +87,12 @@ public class DataLoader implements CommandLineRunner {
         for (JobMatch match : orphanedMatches) {
             match.setUser(user);
             jobMatchRepository.save(match);
+        }
+
+        List<Company> orphanedCompanies = companyRepository.findByUserIsNull();
+        for (Company c : orphanedCompanies) {
+            c.setUser(user);
+            companyRepository.save(c);
         }
     }
 }

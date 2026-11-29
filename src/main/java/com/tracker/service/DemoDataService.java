@@ -53,7 +53,7 @@ public class DemoDataService {
     public User seedOrUpdateDemoData() {
         log.info("Checking and seeding realistic historical demo data for '{}'...", DEMO_EMAIL);
         User demoUser = seedOrUpdateDemoProfile();
-        seedBengaluruCompanies();
+        seedBengaluruCompanies(demoUser);
         seed18HistoricalApplications(demoUser);
         seedHistoricalRemindersAndInterviews(demoUser);
         seed4HistoricalResumesAndAnalyses(demoUser);
@@ -106,6 +106,11 @@ public class DemoDataService {
 
     @Transactional
     public void seedBengaluruCompanies() {
+        seedBengaluruCompanies(null);
+    }
+
+    @Transactional
+    public void seedBengaluruCompanies(User user) {
         List<Company> companies = List.of(
             new Company("Infosys", "IT Services & Enterprise Consulting", "Electronic City, Bangalore", "https://www.infosys.com/careers"),
             new Company("Google", "Cloud, AI & Search Platforms", "Old Airport Road / ORR, Bangalore", "https://careers.google.com"),
@@ -128,9 +133,13 @@ public class DemoDataService {
         );
 
         for (Company c : companies) {
-            if (companyRepository.findByNameIgnoreCase(c.getName()).isEmpty()) {
+            c.setUser(user);
+            boolean exists = (user != null) 
+                    ? companyRepository.findByNameIgnoreCaseAndUser(c.getName(), user).isPresent()
+                    : companyRepository.findByNameIgnoreCase(c.getName()).isPresent();
+            if (!exists) {
                 c.setRating(4.5);
-                c.setNotes("[Demo Record] Prominent technology employer in Bangalore hiring freshers and interns.");
+                c.setNotes("Prominent technology employer in Bangalore hiring freshers and interns.");
                 companyRepository.save(c);
             }
         }
@@ -515,7 +524,7 @@ public class DemoDataService {
     public void restoreDemoData(User user) {
         if (user == null) return;
         clearDemoData(user);
-        seedBengaluruCompanies();
+        seedBengaluruCompanies(user);
         seed18HistoricalApplications(user);
         seedHistoricalRemindersAndInterviews(user);
         seed4HistoricalResumesAndAnalyses(user);

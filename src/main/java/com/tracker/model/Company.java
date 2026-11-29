@@ -13,7 +13,7 @@ public class Company {
     private Long id;
 
     @NotBlank(message = "Company name is required")
-    @Column(name = "name", nullable = false, unique = true)
+    @Column(name = "name", nullable = false)
     private String name;
 
     @Column(name = "industry")
@@ -34,6 +34,10 @@ public class Company {
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private User user;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -44,6 +48,15 @@ public class Company {
         this.industry = industry;
         this.location = location;
         this.website = website;
+    }
+
+    public Company(String name, String industry, String location, String website, Double rating, User user) {
+        this.name = name;
+        this.industry = industry;
+        this.location = location;
+        this.website = website;
+        this.rating = rating;
+        this.user = user;
     }
 
     public Long getId() {
@@ -108,6 +121,14 @@ public class Company {
 
     public void setNotes(String notes) {
         this.notes = notes;
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
     }
 
     public LocalDateTime getCreatedAt() {

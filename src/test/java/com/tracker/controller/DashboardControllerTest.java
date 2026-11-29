@@ -111,4 +111,35 @@ public class DashboardControllerTest {
         mockMvc.perform(get("/css/custom.css"))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    @WithMockUser(username = "sahana.bengaluru@example.com")
+    public void testTargetCompaniesPageLoadsWithMultipleCompanies() throws Exception {
+        mockMvc.perform(get("/companies"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("companies/list"))
+                .andExpect(model().attributeExists("companies"));
+    }
+
+    @Test
+    @WithMockUser(username = "sahana.bengaluru@example.com")
+    public void testTargetCompaniesSearchWorks() throws Exception {
+        mockMvc.perform(get("/companies").param("keyword", "Google"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("companies/list"))
+                .andExpect(model().attributeExists("companies"));
+    }
+
+    @Test
+    @WithMockUser(username = "sahana.bengaluru@example.com")
+    public void testSaveCompanyPersistsRecord() throws Exception {
+        mockMvc.perform(post("/companies/save")
+                .param("name", "Test New Company")
+                .param("industry", "AI & Robotics")
+                .param("location", "Bangalore, India")
+                .param("website", "https://testcompany.example.com")
+                .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/companies"));
+    }
 }

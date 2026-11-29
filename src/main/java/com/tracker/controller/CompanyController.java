@@ -1,7 +1,9 @@
 package com.tracker.controller;
 
 import com.tracker.model.Company;
+import com.tracker.model.User;
 import com.tracker.service.CompanyService;
+import com.tracker.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -17,9 +19,13 @@ public class CompanyController {
     @Autowired
     private CompanyService companyService;
 
+    @Autowired
+    private UserService userService;
+
     @GetMapping
     public String viewCompanies(@RequestParam(value = "keyword", required = false) String keyword, Model model) {
-        model.addAttribute("companies", companyService.searchCompanies(keyword));
+        User currentUser = userService.getCurrentUser();
+        model.addAttribute("companies", companyService.searchCompanies(keyword, currentUser));
         model.addAttribute("keyword", keyword);
         model.addAttribute("newCompany", new Company());
         model.addAttribute("activePage", "companies");
@@ -34,14 +40,16 @@ public class CompanyController {
             redirectAttributes.addFlashAttribute("errorMessage", "Company name is required.");
             return "redirect:/companies";
         }
-        companyService.saveCompany(company);
+        User currentUser = userService.getCurrentUser();
+        companyService.saveCompany(company, currentUser);
         redirectAttributes.addFlashAttribute("successMessage", "Company saved successfully!");
         return "redirect:/companies";
     }
 
     @GetMapping("/delete/{id}")
     public String deleteCompany(@PathVariable("id") Long id, RedirectAttributes redirectAttributes) {
-        companyService.deleteCompany(id);
+        User currentUser = userService.getCurrentUser();
+        companyService.deleteCompany(id, currentUser);
         redirectAttributes.addFlashAttribute("successMessage", "Company removed.");
         return "redirect:/companies";
     }
