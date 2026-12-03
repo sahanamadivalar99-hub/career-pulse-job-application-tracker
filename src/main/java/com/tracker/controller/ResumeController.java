@@ -64,14 +64,18 @@ public class ResumeController {
 
         try {
             Resume resume = resumeParserService.uploadAndAnalyze(file);
+            int score = resume.getAnalysis() != null ? resume.getAnalysis().getAtsScore() : 0;
             redirectAttributes.addFlashAttribute("successMessage", 
-                "Resume uploaded and analyzed successfully! ATS Score: " + resume.getAnalysis().getAtsScore() + "/100");
+                "Resume uploaded and analyzed successfully! ATS Score: " + score + "/100");
             return "redirect:/resume-analyzer?id=" + resume.getId();
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
             return "redirect:/resume-analyzer";
         } catch (IOException e) {
             redirectAttributes.addFlashAttribute("errorMessage", "Error parsing PDF: " + e.getMessage());
+            return "redirect:/resume-analyzer";
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Unexpected error while processing resume. Please verify it is a valid PDF file.");
             return "redirect:/resume-analyzer";
         }
     }

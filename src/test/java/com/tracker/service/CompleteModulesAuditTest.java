@@ -376,6 +376,9 @@ public class CompleteModulesAuditTest {
 
         // Test company search
         assertFalse(companyService.searchCompanies("Netflix").isEmpty());
+
+        // Restore original user email/name so subsequent @WithMockUser tests remain valid
+        userService.updateSettings("Sahana Madivalar", "sahana.bengaluru@example.com", "Aspiring AI & Data Engineer", "");
     }
 
     // -------------------------------------------------------------

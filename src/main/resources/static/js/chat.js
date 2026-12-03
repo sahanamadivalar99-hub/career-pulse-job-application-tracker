@@ -58,7 +58,12 @@ document.addEventListener('DOMContentLoaded', function () {
             headers: headers,
             body: JSON.stringify({ message: text })
         })
-        .then(res => res.json())
+        .then(res => {
+            if (!res.ok) {
+                throw new Error('Request failed with status ' + res.status);
+            }
+            return res.json();
+        })
         .then(data => {
             const indicator = document.getElementById('typingIndicator');
             if (indicator) indicator.remove();
@@ -79,14 +84,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
         let html = '';
         if (role === 'assistant') {
-            const badgeClass = provider === 'LLM' ? 'bg-success' : 'bg-primary';
-            const badgeText = provider === 'LLM' ? 'Gemini AI' : 'Java Knowledge Engine';
+            const badgeClass = provider === 'LLM' ? 'bg-success' : (provider === 'ERROR' ? 'bg-danger' : 'bg-primary');
+            const badgeText = provider === 'LLM' ? 'Gemini AI' : (provider === 'ERROR' ? 'System Notice' : 'Java Knowledge Engine');
             html += `<div class="d-flex justify-content-between align-items-center mb-1">
                         <span class="badge ${badgeClass} text-white" style="font-size:0.68rem;">${badgeText}</span>
                      </div>`;
         }
 
-        // Basic markdown formatting converter
+        // Basic markdown formatting converter with HTML escaping
         let formatted = formatMarkdown(message);
         html += `<div>${formatted}</div>`;
 
@@ -95,17 +100,27 @@ document.addEventListener('DOMContentLoaded', function () {
         scrollToBottom();
     }
 
+    function escapeHtml(str) {
+        return str
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function formatMarkdown(text) {
         if (!text) return '';
+        let out = escapeHtml(text);
         // Bold
-        let out = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        out = out.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
         // Italics
         out = out.replace(/\*(.*?)\*/g, '<em>$1</em>');
         // Headers ###
         out = out.replace(/^### (.*$)/gim, '<h6 class="fw-bold mt-2 mb-1 text-purple">$1</h6>');
         out = out.replace(/^## (.*$)/gim, '<h5 class="fw-bold mt-2 mb-1">$1</h5>');
         // Quotes
-        out = out.replace(/^> (.*$)/gim, '<div class="p-2 my-2 bg-light rounded text-muted small border-start border-3 border-purple">$1</div>');
+        out = out.replace(/^&gt; (.*$)/gim, '<div class="p-2 my-2 bg-light rounded text-muted small border-start border-3 border-purple">$1</div>');
         // Bullet points
         out = out.replace(/^\- (.*$)/gim, '<li class="ms-3">$1</li>');
         // Line breaks

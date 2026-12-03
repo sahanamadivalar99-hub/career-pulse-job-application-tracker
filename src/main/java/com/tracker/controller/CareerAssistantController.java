@@ -29,10 +29,16 @@ public class CareerAssistantController {
 
     @PostMapping("/api/ask")
     @ResponseBody
-    public ResponseEntity<ChatMessageDto> askQuestion(@RequestBody Map<String, String> payload) {
-        String message = payload.get("message");
-        ChatMessageDto response = careerAssistantService.processUserMessage(message);
-        return ResponseEntity.ok(response);
+    public ResponseEntity<ChatMessageDto> askQuestion(@RequestBody(required = false) Map<String, String> payload) {
+        try {
+            String message = payload != null ? payload.get("message") : null;
+            ChatMessageDto response = careerAssistantService.processUserMessage(message);
+            return ResponseEntity.ok(response);
+        } catch (Exception ex) {
+            return ResponseEntity.internalServerError().body(
+                new ChatMessageDto("assistant", "Unable to process your request right now. Please try again.", "ERROR")
+            );
+        }
     }
 
     @GetMapping("/clear")

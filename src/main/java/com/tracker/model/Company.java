@@ -16,13 +16,13 @@ public class Company {
     @Column(name = "name", nullable = false)
     private String name;
 
-    @Column(name = "industry")
+    @Column(name = "industry", length = 500)
     private String industry;
 
-    @Column(name = "website")
+    @Column(name = "website", length = 1000)
     private String website;
 
-    @Column(name = "location")
+    @Column(name = "location", length = 500)
     private String location;
 
     @Column(name = "contact_email")

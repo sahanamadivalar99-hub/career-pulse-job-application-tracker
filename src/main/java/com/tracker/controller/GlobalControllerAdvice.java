@@ -2,7 +2,10 @@ package com.tracker.controller;
 
 import com.tracker.model.User;
 import com.tracker.service.UserService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -15,6 +18,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @ControllerAdvice
 public class GlobalControllerAdvice {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalControllerAdvice.class);
 
     @Autowired
     private UserService userService;
@@ -45,6 +50,20 @@ public class GlobalControllerAdvice {
             return "redirect:/login";
         }
         redirectAttributes.addFlashAttribute("errorMessage", "You do not have permission to access that resource.");
+        return "redirect:/dashboard";
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public String handleIllegalArgumentException(IllegalArgumentException exc, RedirectAttributes redirectAttributes) {
+        log.warn("Invalid request or missing resource: {}", exc.getMessage());
+        redirectAttributes.addFlashAttribute("errorMessage", exc.getMessage() != null ? exc.getMessage() : "Requested record was not found.");
+        return "redirect:/dashboard";
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public String handleDataIntegrityViolation(DataIntegrityViolationException exc, RedirectAttributes redirectAttributes) {
+        log.warn("Database integrity constraint prevented operation: {}", exc.getMostSpecificCause().getMessage());
+        redirectAttributes.addFlashAttribute("errorMessage", "Could not complete operation due to a duplicate entry or linked record constraint.");
         return "redirect:/dashboard";
     }
 }

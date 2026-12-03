@@ -84,12 +84,17 @@ public class CareerAssistantService {
     }
 
     public List<ChatMessage> getChatHistory() {
-        return chatMessageRepository.findAllByUserOrderByCreatedAtAsc(userService.getCurrentUser());
+        User user = userService.getCurrentUser();
+        if (user == null) return Collections.emptyList();
+        return chatMessageRepository.findAllByUserOrderByCreatedAtAsc(user);
     }
 
     @Transactional
     public void clearHistory() {
-        chatMessageRepository.deleteAllByUser(userService.getCurrentUser());
+        User user = userService.getCurrentUser();
+        if (user != null) {
+            chatMessageRepository.deleteAllByUser(user);
+        }
     }
 
     private String getActiveApiKey() {

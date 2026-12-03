@@ -53,8 +53,10 @@ public class CompanyController {
             User currentUser = userService.getCurrentUser();
             companyService.saveCompany(company, currentUser);
             redirectAttributes.addFlashAttribute("successMessage", "Company saved successfully!");
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         } catch (Exception ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Could not save company: " + ex.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage", "Could not save company. Please verify the details and try again.");
         }
         return "redirect:/companies";
     }
@@ -66,7 +68,7 @@ public class CompanyController {
             companyService.deleteCompany(id, currentUser);
             redirectAttributes.addFlashAttribute("successMessage", "Company removed.");
         } catch (Exception ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Could not remove company: " + ex.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage", "Could not remove company. Please try again.");
         }
         return "redirect:/companies";
     }

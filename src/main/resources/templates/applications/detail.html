@@ -37,7 +37,7 @@
                             <div class="col-md-3">
                                 <div class="text-muted small fw-semibold">CURRENT STATUS</div>
                                 <div class="mt-1">
-                                    <span class="badge-status" th:classappend="${app.status.cssClass}" th:text="${app.status.displayName}">Applied</span>
+                                    <span class="badge-status" th:classappend="${app.status != null ? app.status.cssClass : 'badge-applied'}" th:text="${app.status != null ? app.status.displayName : 'Applied'}">Applied</span>
                                 </div>
                             </div>
                             <div class="col-md-3">

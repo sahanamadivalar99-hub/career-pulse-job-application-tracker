@@ -42,6 +42,8 @@ public interface ReminderRepository extends JpaRepository<Reminder, Long> {
 
     List<Reminder> findByUserIsNull();
 
+    List<Reminder> findByApplication(com.tracker.model.JobApplication application);
+
     @Modifying
     @Query("DELETE FROM Reminder r WHERE r.user = :user AND r.isDemo = true")
     void deleteByUserAndIsDemoTrue(@Param("user") User user);

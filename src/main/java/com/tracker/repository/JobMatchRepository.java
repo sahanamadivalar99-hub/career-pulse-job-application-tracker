@@ -16,4 +16,6 @@ public interface JobMatchRepository extends JpaRepository<JobMatch, Long> {
     List<JobMatch> findTop5ByUserOrderByMatchedAtDesc(User user);
 
     List<JobMatch> findByUserIsNull();
+
+    List<JobMatch> findByResume(com.tracker.model.Resume resume);
 }

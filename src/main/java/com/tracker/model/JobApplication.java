@@ -25,14 +25,14 @@ public class JobApplication {
     @Column(name = "job_description", columnDefinition = "TEXT")
     private String jobDescription;
 
-    @Column(name = "location")
+    @Column(name = "location", length = 500)
     private String location;
 
     @NotNull(message = "Application date is required")
     @Column(name = "application_date", nullable = false)
     private LocalDate applicationDate = LocalDate.now();
 
-    @Column(name = "job_link")
+    @Column(name = "job_link", length = 1000)
     private String jobLink;
 
     @Column(name = "salary_range")

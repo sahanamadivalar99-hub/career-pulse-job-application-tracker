@@ -3,6 +3,7 @@ package com.tracker.service;
 import com.tracker.dto.JobMatchResult;
 import com.tracker.model.JobMatch;
 import com.tracker.model.Resume;
+import com.tracker.model.User;
 import com.tracker.repository.JobMatchRepository;
 import com.tracker.util.AtsKeywordDictionary;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -176,7 +177,9 @@ public class JobMatcherService {
     }
 
     public List<JobMatch> getRecentMatches() {
-        return jobMatchRepository.findAllByUserOrderByMatchedAtDesc(userService.getCurrentUser());
+        User currentUser = userService.getCurrentUser();
+        if (currentUser == null) return Collections.emptyList();
+        return jobMatchRepository.findAllByUserOrderByMatchedAtDesc(currentUser);
     }
 
     private int calculateGeneralKeywordOverlap(String jobDesc, String resumeText) {

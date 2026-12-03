@@ -25,6 +25,7 @@ public class ReminderService {
     }
 
     public List<Reminder> getAllReminders(User user) {
+        if (user == null) return java.util.Collections.emptyList();
         return reminderRepository.findAllByUserOrderByReminderDateAscReminderTimeAsc(user);
     }
 
@@ -33,6 +34,7 @@ public class ReminderService {
     }
 
     public List<Reminder> getUpcomingReminders(User user) {
+        if (user == null) return java.util.Collections.emptyList();
         return reminderRepository.findUpcomingRemindersByUser(user, LocalDate.now());
     }
 
@@ -41,6 +43,7 @@ public class ReminderService {
     }
 
     public List<Reminder> getPendingReminders(User user) {
+        if (user == null) return java.util.Collections.emptyList();
         return reminderRepository.findByUserAndCompletedFalseOrderByReminderDateAscReminderTimeAsc(user);
     }
 
@@ -49,6 +52,7 @@ public class ReminderService {
     }
 
     public Optional<Reminder> getReminderById(Long id, User user) {
+        if (id == null || user == null) return Optional.empty();
         return reminderRepository.findByIdAndUser(id, user);
     }
 
@@ -59,8 +63,15 @@ public class ReminderService {
 
     @Transactional
     public Reminder saveReminder(Reminder reminder, User user) {
+        if (user == null) {
+            throw new IllegalArgumentException("You must be signed in to save a reminder.");
+        }
         if (reminder.getUser() == null) {
             reminder.setUser(user);
+        }
+        if (reminder.getApplication() != null && reminder.getApplication().getUser() != null
+                && !reminder.getApplication().getUser().getId().equals(user.getId())) {
+            reminder.setApplication(null);
         }
         if (reminder.getReminderDate() == null) {
             reminder.setReminderDate(LocalDate.now().plusDays(1));

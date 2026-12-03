@@ -125,6 +125,9 @@ public class AuthController {
     @GetMapping("/profile")
     public String viewUserProfile(Model model) {
         User user = userService.getCurrentUser();
+        if (user == null) {
+            return "redirect:/login";
+        }
         model.addAttribute("user", user);
         model.addAttribute("activePage", "profile");
         return "profile/index";

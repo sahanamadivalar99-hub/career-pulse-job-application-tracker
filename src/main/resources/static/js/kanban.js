@@ -76,15 +76,22 @@ document.addEventListener('DOMContentLoaded', function () {
             headers: headers,
             body: formData
         })
-        .then(response => response.json())
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Status update failed (HTTP ' + response.status + ')');
+            }
+            return response.json();
+        })
         .then(data => {
             if (!data.success) {
                 console.error('Failed to update application status:', data.error);
                 alert('Could not update status: ' + data.error);
+                window.location.reload();
             }
         })
         .catch(err => {
             console.error('Network error updating application status:', err);
+            window.location.reload();
         });
     }
 

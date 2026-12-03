@@ -44,10 +44,11 @@
                             <div class="mb-3">
                                 <label class="form-label fw-semibold small">Select Resume</label>
                                 <select name="resumeId" class="form-select" required>
+                                    <option th:if="${#lists.isEmpty(resumes)}" value="" disabled selected>No resumes uploaded yet</option>
                                     <option th:each="r : ${resumes}" 
                                             th:value="${r.id}" 
-                                            th:text="${r.originalFileName + ' (Uploaded: ' + #temporals.format(r.uploadDate, 'dd MMM') + ')'}"
-                                            th:selected="${selectedResumeId == r.id}">Sahana_Resume.pdf</option>
+                                            th:text="${r.originalFileName + (r.uploadDate != null ? ' (Uploaded: ' + #temporals.format(r.uploadDate, 'dd MMM') + ')' : '')}"
+                                            th:selected="${selectedResumeId == r.id}">Resume.pdf</option>
                                 </select>
                                 <div class="form-text">
                                     Need to test a new resume? <a th:href="@{/resume-analyzer}">Upload in Resume Analyzer</a>.

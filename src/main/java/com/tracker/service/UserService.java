@@ -6,6 +6,7 @@ import com.tracker.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -48,12 +49,10 @@ public class UserService {
             String identifier = auth.getName();
             Optional<User> userOpt = userRepository.findByEmailIgnoreCase(identifier)
                     .or(() -> userRepository.findByUsernameIgnoreCase(identifier));
-            if (userOpt.isPresent()) {
-                return userOpt.get();
-            }
+            return userOpt.orElse(null);
         }
 
-        // Fallback for demo or test environments
+        // Fallback for standalone unit tests without Spring Security authentication context
         return userRepository.findByEmailIgnoreCase("sahana.bengaluru@example.com")
                 .or(() -> userRepository.findByUsername("developer"))
                 .or(() -> userRepository.findFirstByOrderByIdAsc())
@@ -216,23 +215,65 @@ public class UserService {
 
     @Transactional
     public User updateSettings(String fullName, String email, String targetRole, String geminiApiKey) {
-        return updateSettings(fullName, email, targetRole, null, null, null, null, null, geminiApiKey);
+        return updateSettings(fullName, email, targetRole, null, null, null, null, null, geminiApiKey, false);
     }
 
     @Transactional
     public User updateSettings(String fullName, String email, String targetRole, String location,
                                String education, String experience, String preferredLocation,
                                String preferredEmployment, String geminiApiKey) {
+        return updateSettings(fullName, email, targetRole, location, education, experience, preferredLocation, preferredEmployment, geminiApiKey, false);
+    }
+
+    @Transactional
+    public User updateSettings(String fullName, String email, String targetRole, String location,
+                               String education, String experience, String preferredLocation,
+                               String preferredEmployment, String geminiApiKey, boolean clearGeminiKey) {
         User user = getCurrentUser();
-        user.setFullName(fullName);
-        user.setEmail(email);
-        user.setTargetRole(targetRole);
-        if (location != null && !location.isBlank()) user.setLocation(location);
-        if (education != null && !education.isBlank()) user.setEducation(education);
-        if (experience != null && !experience.isBlank()) user.setExperience(experience);
-        if (preferredLocation != null && !preferredLocation.isBlank()) user.setPreferredLocation(preferredLocation);
-        if (preferredEmployment != null && !preferredEmployment.isBlank()) user.setPreferredEmployment(preferredEmployment);
-        user.setGeminiApiKey(geminiApiKey != null && !geminiApiKey.isBlank() ? geminiApiKey.trim() : null);
-        return userRepository.save(user);
+        if (user == null) {
+            throw new IllegalArgumentException("You must be signed in to update settings.");
+        }
+        String cleanEmail = email != null ? email.trim().toLowerCase() : "";
+        if (cleanEmail.isBlank()) {
+            throw new IllegalArgumentException("Email address cannot be empty.");
+        }
+        Optional<User> existingEmailOwner = userRepository.findByEmailIgnoreCase(cleanEmail);
+        if (existingEmailOwner.isPresent() && !existingEmailOwner.get().getId().equals(user.getId())) {
+            throw new IllegalArgumentException("That email address is already registered to another account.");
+        }
+        user.setFullName(fullName != null ? fullName.trim() : user.getFullName());
+        user.setEmail(cleanEmail);
+        user.setTargetRole(targetRole != null ? targetRole.trim() : user.getTargetRole());
+        if (location != null && !location.isBlank()) user.setLocation(location.trim());
+        if (education != null && !education.isBlank()) user.setEducation(education.trim());
+        if (experience != null && !experience.isBlank()) user.setExperience(experience.trim());
+        if (preferredLocation != null && !preferredLocation.isBlank()) user.setPreferredLocation(preferredLocation.trim());
+        if (preferredEmployment != null && !preferredEmployment.isBlank()) user.setPreferredEmployment(preferredEmployment.trim());
+        if (clearGeminiKey) {
+            user.setGeminiApiKey(null);
+        } else if (geminiApiKey != null && !geminiApiKey.isBlank()) {
+            user.setGeminiApiKey(geminiApiKey.trim());
+        }
+        User saved = userRepository.save(user);
+
+        // Keep Spring Security principal name synchronized if email was updated in active session
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)
+                && !(auth.getPrincipal() instanceof OAuth2User)) {
+            org.springframework.security.core.userdetails.User refreshedPrincipal =
+                    new org.springframework.security.core.userdetails.User(
+                            saved.getEmail(),
+                            saved.getPassword() != null ? saved.getPassword() : "",
+                            saved.isEnabled(),
+                            true, true, true,
+                            auth.getAuthorities()
+                    );
+            UsernamePasswordAuthenticationToken newAuth =
+                    new UsernamePasswordAuthenticationToken(refreshedPrincipal, auth.getCredentials(), auth.getAuthorities());
+            newAuth.setDetails(auth.getDetails());
+            SecurityContextHolder.getContext().setAuthentication(newAuth);
+        }
+
+        return saved;
     }
 }

@@ -1,9 +1,11 @@
 package com.tracker.service;
 
 import com.tracker.dto.ResumeAnalysisResult;
+import com.tracker.model.JobMatch;
 import com.tracker.model.Resume;
 import com.tracker.model.ResumeAnalysis;
 import com.tracker.model.User;
+import com.tracker.repository.JobMatchRepository;
 import com.tracker.repository.ResumeRepository;
 import com.tracker.util.PdfTextExtractor;
 import org.slf4j.Logger;
@@ -18,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,6 +33,9 @@ public class ResumeParserService {
 
     @Autowired
     private ResumeRepository resumeRepository;
+
+    @Autowired
+    private JobMatchRepository jobMatchRepository;
 
     @Autowired
     private ResumeAnalyzerService analyzerService;
@@ -101,6 +107,7 @@ public class ResumeParserService {
     }
 
     public Optional<Resume> getLatestResume(User user) {
+        if (user == null) return Optional.empty();
         return resumeRepository.findTopByUserOrderByUploadDateDesc(user);
     }
 
@@ -109,6 +116,7 @@ public class ResumeParserService {
     }
 
     public Optional<Resume> getResumeById(Long id, User user) {
+        if (id == null || user == null) return Optional.empty();
         return resumeRepository.findByIdAndUser(id, user);
     }
 
@@ -117,6 +125,7 @@ public class ResumeParserService {
     }
 
     public List<Resume> getAllResumes(User user) {
+        if (user == null) return Collections.emptyList();
         return resumeRepository.findAllByUserOrderByUploadDateDesc(user);
     }
 
@@ -127,8 +136,18 @@ public class ResumeParserService {
 
     @Transactional
     public void deleteResume(Long id, User user) {
+        if (user == null) {
+            throw new IllegalArgumentException("You must be signed in to delete a resume.");
+        }
         Resume resume = resumeRepository.findByIdAndUser(id, user)
                 .orElseThrow(() -> new IllegalArgumentException("Resume not found or unauthorized for id: " + id));
+
+        // Unlink any JobMatch history rows referencing this resume to prevent foreign key constraint errors
+        List<JobMatch> linkedMatches = jobMatchRepository.findByResume(resume);
+        for (JobMatch jm : linkedMatches) {
+            jm.setResume(null);
+            jobMatchRepository.save(jm);
+        }
 
         // Delete physical file if present
         try {

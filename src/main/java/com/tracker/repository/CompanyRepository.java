@@ -15,7 +15,11 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
 
     Optional<Company> findByNameIgnoreCase(String name);
 
+    List<Company> findAllByNameIgnoreCase(String name);
+
     Optional<Company> findByNameIgnoreCaseAndUser(String name, User user);
+
+    List<Company> findAllByNameIgnoreCaseAndUser(String name, User user);
 
     Optional<Company> findByIdAndUser(Long id, User user);
 

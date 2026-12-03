@@ -47,7 +47,10 @@ public class JobApplicationService {
     }
 
     public List<JobApplication> getAllApplications(User user) {
-        if (user != null && user.isDemoUser() && applicationRepository.countByUser(user) == 0) {
+        if (user == null) {
+            return Collections.emptyList();
+        }
+        if (user.isDemoUser() && applicationRepository.countByUser(user) == 0) {
             demoDataService.seedOrUpdateDemoData();
         }
         return applicationRepository.findAllByUserOrderByApplicationDateDesc(user);
@@ -58,6 +61,9 @@ public class JobApplicationService {
     }
 
     public List<JobApplication> searchApplications(String keyword, ApplicationStatus status, User user) {
+        if (user == null) {
+            return Collections.emptyList();
+        }
         return applicationRepository.searchApplicationsByUser(user, keyword, status);
     }
 
@@ -66,6 +72,9 @@ public class JobApplicationService {
     }
 
     public Optional<JobApplication> getApplicationById(Long id, User user) {
+        if (id == null || user == null) {
+            return Optional.empty();
+        }
         return applicationRepository.findByIdAndUser(id, user);
     }
 
@@ -76,17 +85,39 @@ public class JobApplicationService {
 
     @Transactional
     public JobApplication saveApplication(JobApplication application, User user) {
-        if (application.getUser() == null) {
-            application.setUser(user);
+        if (user == null) {
+            throw new IllegalArgumentException("You must be signed in to save a job application.");
         }
-        if (application.getApplicationDate() == null) {
-            application.setApplicationDate(LocalDate.now());
+        JobApplication target;
+        if (application.getId() != null) {
+            target = applicationRepository.findByIdAndUser(application.getId(), user)
+                    .orElseThrow(() -> new IllegalArgumentException("Application not found or unauthorized for id: " + application.getId()));
+            target.setCompanyName(application.getCompanyName());
+            target.setJobRole(application.getJobRole());
+            target.setStatus(application.getStatus() != null ? application.getStatus() : ApplicationStatus.APPLIED);
+            target.setApplicationDate(application.getApplicationDate() != null ? application.getApplicationDate() : LocalDate.now());
+            target.setLocation(application.getLocation());
+            target.setSalaryRange(application.getSalaryRange());
+            target.setJobLink(application.getJobLink());
+            target.setInterviewDate(application.getInterviewDate());
+            target.setNextFollowUpDate(application.getNextFollowUpDate());
+            target.setJobDescription(application.getJobDescription());
+            target.setNotes(application.getNotes());
+        } else {
+            target = application;
+            target.setUser(user);
+            if (target.getStatus() == null) {
+                target.setStatus(ApplicationStatus.APPLIED);
+            }
+            if (target.getApplicationDate() == null) {
+                target.setApplicationDate(LocalDate.now());
+            }
         }
-        JobApplication saved = applicationRepository.save(application);
+        JobApplication saved = applicationRepository.save(target);
 
-        // Auto-register company if it doesn't already exist
+        // Auto-register company for this user if it doesn't already exist
         if (saved.getCompanyName() != null && !saved.getCompanyName().isBlank()) {
-            companyService.getOrCreateCompany(saved.getCompanyName(), saved.getLocation());
+            companyService.getOrCreateCompany(saved.getCompanyName(), saved.getLocation(), user);
         }
 
         return saved;
@@ -99,6 +130,9 @@ public class JobApplicationService {
 
     @Transactional
     public JobApplication updateStatus(Long id, ApplicationStatus newStatus, User user) {
+        if (user == null) {
+            throw new IllegalArgumentException("You must be signed in to update application status.");
+        }
         JobApplication application = applicationRepository.findByIdAndUser(id, user)
                 .orElseThrow(() -> new IllegalArgumentException("Application not found or unauthorized for id: " + id));
         application.setStatus(newStatus);
@@ -112,8 +146,17 @@ public class JobApplicationService {
 
     @Transactional
     public void deleteApplication(Long id, User user) {
+        if (user == null) {
+            throw new IllegalArgumentException("You must be signed in to delete an application.");
+        }
         JobApplication app = applicationRepository.findByIdAndUser(id, user)
                 .orElseThrow(() -> new IllegalArgumentException("Application not found or unauthorized for id: " + id));
+        // Unlink any reminders referencing this application to prevent foreign key constraint errors
+        List<Reminder> linkedReminders = reminderRepository.findByApplication(app);
+        for (Reminder r : linkedReminders) {
+            r.setApplication(null);
+            reminderRepository.save(r);
+        }
         applicationRepository.delete(app);
     }
 
@@ -126,10 +169,13 @@ public class JobApplicationService {
         for (ApplicationStatus status : ApplicationStatus.values()) {
             grouped.put(status, new ArrayList<>());
         }
+        if (user == null) {
+            return grouped;
+        }
 
         List<JobApplication> all = applicationRepository.findAllByUserOrderByApplicationDateDesc(user);
         for (JobApplication app : all) {
-            grouped.computeIfAbsent(app.getStatus(), k -> new ArrayList<>()).add(app);
+            grouped.computeIfAbsent(app.getStatus() != null ? app.getStatus() : ApplicationStatus.APPLIED, k -> new ArrayList<>()).add(app);
         }
         return grouped;
     }
@@ -139,6 +185,9 @@ public class JobApplicationService {
     }
 
     public List<JobApplication> getRecentApplications(User user) {
+        if (user == null) {
+            return Collections.emptyList();
+        }
         return applicationRepository.findTop5ByUserOrderByCreatedAtDesc(user);
     }
 
@@ -147,6 +196,9 @@ public class JobApplicationService {
     }
 
     public List<JobApplication> getUpcomingInterviews(User user) {
+        if (user == null) {
+            return Collections.emptyList();
+        }
         return applicationRepository.findUpcomingInterviewsByUser(user);
     }
 
@@ -155,11 +207,17 @@ public class JobApplicationService {
     }
 
     public DashboardStatsDto getDashboardStatistics(User user) {
-        if (user != null && user.isDemoUser() && applicationRepository.countByUser(user) == 0) {
+        DashboardStatsDto stats = new DashboardStatsDto();
+        if (user == null) {
+            stats.setStatusBreakdown(new LinkedHashMap<>());
+            stats.setMonthlyTrend(new LinkedHashMap<>());
+            stats.setScoreProgression(new LinkedHashMap<>());
+            stats.setActivityTimeline(Collections.emptyList());
+            return stats;
+        }
+        if (user.isDemoUser() && applicationRepository.countByUser(user) == 0) {
             demoDataService.seedOrUpdateDemoData();
         }
-
-        DashboardStatsDto stats = new DashboardStatsDto();
 
         long total = applicationRepository.countByUser(user);
         long applied = applicationRepository.countByUserAndStatus(user, ApplicationStatus.APPLIED);
@@ -193,8 +251,10 @@ public class JobApplicationService {
         Map<String, Integer> scoreMap = new LinkedHashMap<>();
         DateTimeFormatter scoreMonthFmt = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH);
         for (ResumeAnalysis ra : historicalAnalyses) {
-            String label = ra.getAnalyzedAt().format(scoreMonthFmt);
-            scoreMap.put(label, ra.getAtsScore());
+            if (ra.getAnalyzedAt() != null) {
+                String label = ra.getAnalyzedAt().format(scoreMonthFmt);
+                scoreMap.put(label, ra.getAtsScore());
+            }
         }
         stats.setScoreProgression(scoreMap);
 
@@ -270,21 +330,24 @@ public class JobApplicationService {
         // Resume milestones
         int ver = 1;
         for (ResumeAnalysis ra : analyses) {
-            timeline.add(new ActivityTimelineItemDto(
-                    "Resume Analysis v" + ver + " Completed (" + ra.getAtsScore() + "/100)",
-                    "Extracted skills and evaluated ATS compatibility. Identified key areas for optimization.",
-                    ra.getAnalyzedAt(),
-                    ra.getAnalyzedAt().format(dtf),
-                    "RESUME",
-                    "bi-file-earmark-check-fill",
-                    "bg-purple"
-            ));
+            if (ra.getAnalyzedAt() != null) {
+                timeline.add(new ActivityTimelineItemDto(
+                        "Resume Analysis v" + ver + " Completed (" + ra.getAtsScore() + "/100)",
+                        "Extracted skills and evaluated ATS compatibility. Identified key areas for optimization.",
+                        ra.getAnalyzedAt(),
+                        ra.getAnalyzedAt().format(dtf),
+                        "RESUME",
+                        "bi-file-earmark-check-fill",
+                        "bg-purple"
+                ));
+            }
             ver++;
         }
 
         // Interview reminders & outcomes
         List<Reminder> interviewReminders = reminderRepository.findAllByUserAndTypeOrderByReminderDateDesc(user, ReminderType.INTERVIEW);
         for (Reminder rem : interviewReminders) {
+            if (rem.getReminderDate() == null) continue;
             LocalDateTime ts = rem.getReminderDate().atTime(rem.getReminderTime() != null ? rem.getReminderTime() : LocalTime.of(10, 0));
             boolean completed = rem.isCompleted();
             timeline.add(new ActivityTimelineItemDto(
@@ -302,7 +365,8 @@ public class JobApplicationService {
         for (JobApplication a : apps) {
             if (a.getApplicationDate() != null) {
                 LocalDateTime appTs = a.getApplicationDate().atTime(11, 0);
-                String badge = switch (a.getStatus()) {
+                ApplicationStatus appStatus = a.getStatus() != null ? a.getStatus() : ApplicationStatus.APPLIED;
+                String badge = switch (appStatus) {
                     case OFFER -> "bg-success";
                     case INTERVIEW -> "bg-warning";
                     case SHORTLISTED -> "bg-purple";
@@ -311,7 +375,7 @@ public class JobApplicationService {
                 };
                 timeline.add(new ActivityTimelineItemDto(
                         "Application: " + a.getCompanyName() + " – " + a.getJobRole(),
-                        "Status: " + a.getStatus().getDisplayName() + " | Location: " + a.getLocation(),
+                        "Status: " + appStatus.getDisplayName() + " | Location: " + (a.getLocation() != null ? a.getLocation() : "Not specified"),
                         appTs,
                         appTs.format(dtf),
                         "APPLICATION",

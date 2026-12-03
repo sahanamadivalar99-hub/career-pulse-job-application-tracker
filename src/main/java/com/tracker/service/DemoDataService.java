@@ -44,6 +44,9 @@ public class DemoDataService {
     private ChatMessageRepository chatMessageRepository;
 
     @Autowired
+    private JobMatchRepository jobMatchRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     /**
@@ -512,7 +515,27 @@ public class DemoDataService {
         if (user == null) return;
         log.info("Clearing demo records for user ID {} ('{}')...", user.getId(), user.getEmail());
         reminderRepository.deleteByUserAndIsDemoTrue(user);
+
+        // Unlink any non-demo reminders pointing to demo applications
+        for (JobApplication app : applicationRepository.findAllByUser(user)) {
+            if (Boolean.TRUE.equals(app.getIsDemo())) {
+                for (Reminder r : reminderRepository.findByApplication(app)) {
+                    r.setApplication(null);
+                    reminderRepository.save(r);
+                }
+            }
+        }
         applicationRepository.deleteByUserAndIsDemoTrue(user);
+
+        // Unlink any job matches pointing to demo resumes
+        for (Resume res : resumeRepository.findAllByUserOrderByUploadDateDesc(user)) {
+            if (Boolean.TRUE.equals(res.getIsDemo())) {
+                for (JobMatch jm : jobMatchRepository.findByResume(res)) {
+                    jm.setResume(null);
+                    jobMatchRepository.save(jm);
+                }
+            }
+        }
         resumeRepository.deleteByUserAndIsDemoTrue(user);
         log.info("Demo records cleared successfully for user ID {}.", user.getId());
     }

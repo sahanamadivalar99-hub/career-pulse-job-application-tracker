@@ -94,7 +94,7 @@
                                     <span class="fw-semibold text-dark" th:text="${app.jobRole}">Job Role</span>
                                 </td>
                                 <td>
-                                    <span class="badge-status" th:classappend="${app.status.cssClass}" th:text="${app.status.displayName}">Status</span>
+                                    <span class="badge-status" th:classappend="${app.status != null ? app.status.cssClass : 'badge-applied'}" th:text="${app.status != null ? app.status.displayName : 'Applied'}">Status</span>
                                 </td>
                                 <td class="small text-muted" th:text="${app.location != null ? app.location : 'Not Specified'}">Location</td>
                                 <td class="small fw-semibold text-dark" th:text="${app.salaryRange != null ? app.salaryRange : '-'}">$120k - $150k</td>

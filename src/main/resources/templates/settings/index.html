@@ -77,13 +77,19 @@
                                     <label class="form-label fw-bold text-dark small mb-0">
                                         <i class="bi bi-key-fill text-warning me-1"></i> Gemini LLM API Key (Optional)
                                     </label>
-                                    <span class="badge bg-purple-light text-purple">Java HTTP Client</span>
+                                    <span class="badge bg-purple-light text-purple" th:text="${hasGeminiKey ? 'API Key Configured' : 'Java HTTP Client'}">Java HTTP Client</span>
                                 </div>
                                 <input type="password" name="geminiApiKey" class="form-control font-monospace" 
-                                       placeholder="AIzaSy..." th:value="${user.geminiApiKey}">
+                                       th:placeholder="${hasGeminiKey ? 'Key saved securely (enter new key to replace)' : 'AIzaSy...'}" autocomplete="new-password">
+                                <div class="form-check mt-2" th:if="${hasGeminiKey}">
+                                    <input class="form-check-input" type="checkbox" name="clearGeminiKey" value="true" id="clearGeminiKeyCheck">
+                                    <label class="form-check-label small text-muted" for="clearGeminiKeyCheck">
+                                        Remove saved Gemini API key
+                                    </label>
+                                </div>
                                 <div class="form-text">
                                     Enter your Google Gemini API key to activate real-time LLM answers in the <strong>AI Career Assistant</strong>. 
-                                    If left empty, the application automatically uses the built-in, highly specialized <strong>Java Career Knowledge Engine</strong>.
+                                    If left empty, the application uses your existing key (if configured) or automatically falls back to the built-in <strong>Java Career Knowledge Engine</strong>.
                                 </div>
                             </div>
 

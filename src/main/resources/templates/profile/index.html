@@ -99,12 +99,12 @@
 
                     <div class="col-md-6">
                         <label class="text-muted small mb-1">University / College</label>
-                        <div class="fw-semibold text-dark fs-6" th:text="${user.university != null ? user.university : 'Sapthagiri NPS University'}">Sapthagiri NPS University</div>
+                        <div class="fw-semibold text-dark fs-6" th:text="${user.university != null && !user.university.isEmpty() ? user.university : 'Not specified'}">Not specified</div>
                     </div>
 
                     <div class="col-md-6">
                         <label class="text-muted small mb-1">Graduation Year</label>
-                        <div class="fw-semibold text-dark fs-6" th:text="${user.graduationYear != null ? user.graduationYear : '2029'}">2029</div>
+                        <div class="fw-semibold text-dark fs-6" th:text="${user.graduationYear != null ? user.graduationYear : '—'}">—</div>
                     </div>
 
                     <div class="col-md-6">

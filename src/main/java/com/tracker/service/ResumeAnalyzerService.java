@@ -334,6 +334,16 @@ public class ResumeAnalyzerService {
             dto.setFormattingSuggestions(Arrays.asList(entity.getFormattingSuggestions().split("\\|\\|")));
         }
 
+        // Populate score breakdown & section status dynamically if resume text is available
+        if (entity.getResume() != null && entity.getResume().getExtractedText() != null && !entity.getResume().getExtractedText().isBlank()) {
+            ResumeAnalysisResult computed = analyzeResumeText(entity.getResume().getExtractedText());
+            dto.setScoreBreakdown(computed.getScoreBreakdown());
+            dto.setPresentSections(computed.getPresentSections());
+            dto.setEmailPresent(computed.isEmailPresent());
+            dto.setPhonePresent(computed.isPhonePresent());
+            dto.setLinkedInOrGithubPresent(computed.isLinkedInOrGithubPresent());
+        }
+
         return dto;
     }
 

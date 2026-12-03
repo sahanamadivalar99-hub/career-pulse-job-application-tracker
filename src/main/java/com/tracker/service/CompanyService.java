@@ -30,27 +30,19 @@ public class CompanyService {
     }
 
     public List<Company> getCompaniesForUser(User user) {
+        if (user == null) {
+            return Collections.emptyList();
+        }
         try {
-            if (user != null) {
-                long userCount = companyRepository.countByUser(user);
-                long totalCount = companyRepository.count();
-                // If user has fewer than 10 companies or total is fewer than 15, seed or link them safely
-                if (userCount < 10 || totalCount < 15) {
-                    seedTargetCompaniesForUser(user);
-                }
-                List<Company> list = companyRepository.findAllByUserOrUserIsNullOrderByNameAsc(user);
-                if (list != null && !list.isEmpty()) {
-                    return list;
-                }
+            long userCount = companyRepository.countByUser(user);
+            if (userCount == 0) {
+                seedTargetCompaniesForUser(user);
             }
-            return companyRepository.findAllByOrderByNameAsc();
+            List<Company> list = companyRepository.findAllByUserOrUserIsNullOrderByNameAsc(user);
+            return list != null ? list : Collections.emptyList();
         } catch (Exception ex) {
-            log.error("Error loading companies for user: {}", ex.getMessage(), ex);
-            try {
-                return companyRepository.findAllByOrderByNameAsc();
-            } catch (Exception e) {
-                return Collections.emptyList();
-            }
+            log.error("Error loading companies for user '{}': {}", user.getEmail(), ex.getMessage(), ex);
+            return Collections.emptyList();
         }
     }
 
@@ -60,15 +52,16 @@ public class CompanyService {
     }
 
     public List<Company> searchCompanies(String keyword, User user) {
+        if (user == null) {
+            return Collections.emptyList();
+        }
         try {
             if (keyword == null || keyword.trim().isEmpty()) {
                 return getCompaniesForUser(user);
             }
             String clean = keyword.trim();
-            if (user != null) {
-                return companyRepository.searchCompaniesByUser(user, clean);
-            }
-            return companyRepository.findByNameContainingIgnoreCaseOrIndustryContainingIgnoreCase(clean, clean);
+            List<Company> results = companyRepository.searchCompaniesByUser(user, clean);
+            return results != null ? results : Collections.emptyList();
         } catch (Exception ex) {
             log.error("Error searching companies with keyword '{}': {}", keyword, ex.getMessage(), ex);
             return getCompaniesForUser(user);
@@ -88,16 +81,22 @@ public class CompanyService {
     @Transactional
     public Company saveCompany(Company company, User user) {
         if (company == null) return null;
-        if (company.getUser() == null && user != null) {
+        if (user == null) {
+            throw new IllegalArgumentException("You must be signed in to add or update a company.");
+        }
+        if (company.getUser() == null) {
             company.setUser(user);
         }
         if (company.getRating() == null) {
             company.setRating(4.0);
         }
         String cleanName = company.getName() != null ? company.getName().trim() : "";
-        Optional<Company> existing = companyRepository.findByNameIgnoreCase(cleanName);
-        if (existing.isPresent()) {
-            Company comp = existing.get();
+        company.setName(cleanName);
+
+        // First check if THIS user already has this company
+        List<Company> userMatches = companyRepository.findAllByNameIgnoreCaseAndUser(cleanName, user);
+        if (!userMatches.isEmpty()) {
+            Company comp = userMatches.get(0);
             if (company.getIndustry() != null && !company.getIndustry().isBlank()) {
                 comp.setIndustry(company.getIndustry().trim());
             }
@@ -107,11 +106,27 @@ public class CompanyService {
             if (company.getWebsite() != null && !company.getWebsite().isBlank()) {
                 comp.setWebsite(company.getWebsite().trim());
             }
-            if (user != null) {
-                comp.setUser(user);
-            }
             return companyRepository.save(comp);
         }
+
+        // Claim an unowned global record if present
+        List<Company> allMatches = companyRepository.findAllByNameIgnoreCase(cleanName);
+        for (Company match : allMatches) {
+            if (match.getUser() == null) {
+                match.setUser(user);
+                if (company.getIndustry() != null && !company.getIndustry().isBlank()) {
+                    match.setIndustry(company.getIndustry().trim());
+                }
+                if (company.getLocation() != null && !company.getLocation().isBlank()) {
+                    match.setLocation(company.getLocation().trim());
+                }
+                if (company.getWebsite() != null && !company.getWebsite().isBlank()) {
+                    match.setWebsite(company.getWebsite().trim());
+                }
+                return companyRepository.save(match);
+            }
+        }
+
         return companyRepository.save(company);
     }
 
@@ -123,34 +138,34 @@ public class CompanyService {
 
     @Transactional
     public Company getOrCreateCompany(String name, String location, User user) {
-        if (name == null || name.isBlank()) return null;
+        if (name == null || name.isBlank() || user == null) return null;
         String cleanName = name.trim();
-        Optional<Company> existing = (user != null)
-                ? companyRepository.findByNameIgnoreCaseAndUser(cleanName, user)
-                : companyRepository.findByNameIgnoreCase(cleanName);
-
-        if (existing.isPresent()) {
-            return existing.get();
+        List<Company> existing = companyRepository.findAllByNameIgnoreCaseAndUser(cleanName, user);
+        if (!existing.isEmpty()) {
+            return existing.get(0);
         }
 
-        // Also check if company exists globally
-        Optional<Company> globalExisting = companyRepository.findByNameIgnoreCase(cleanName);
-        if (globalExisting.isPresent()) {
-            Company c = globalExisting.get();
-            if (user != null && c.getUser() == null) {
+        // Claim unowned company if one exists
+        List<Company> globalExisting = companyRepository.findAllByNameIgnoreCase(cleanName);
+        for (Company c : globalExisting) {
+            if (c.getUser() == null) {
                 c.setUser(user);
-                companyRepository.save(c);
+                return companyRepository.save(c);
             }
-            return c;
         }
 
-        Company c = new Company();
-        c.setName(cleanName);
-        c.setLocation(location);
-        c.setIndustry("Technology & Software");
-        c.setRating(4.2);
-        c.setUser(user);
-        return companyRepository.save(c);
+        try {
+            Company c = new Company();
+            c.setName(cleanName);
+            c.setLocation(location);
+            c.setIndustry("Technology & Software");
+            c.setRating(4.2);
+            c.setUser(user);
+            return companyRepository.save(c);
+        } catch (Exception ex) {
+            log.warn("Notice: could not auto-create company '{}': {}", cleanName, ex.getMessage());
+            return null;
+        }
     }
 
     @Transactional
@@ -161,28 +176,18 @@ public class CompanyService {
 
     @Transactional
     public void deleteCompany(Long id, User user) {
-        if (id == null) return;
-        try {
-            if (user != null) {
-                Optional<Company> opt = companyRepository.findByIdAndUser(id, user);
-                if (opt.isPresent()) {
-                    companyRepository.delete(opt.get());
-                    return;
-                }
-                Optional<Company> global = companyRepository.findById(id);
-                if (global.isPresent() && global.get().getUser() == null) {
-                    companyRepository.delete(global.get());
-                    return;
-                }
-            } else {
-                companyRepository.deleteById(id);
-            }
-        } catch (Exception ex) {
-            log.error("Error deleting company ID {}: {}", id, ex.getMessage(), ex);
+        if (id == null || user == null) return;
+        Optional<Company> opt = companyRepository.findByIdAndUser(id, user);
+        if (opt.isPresent()) {
+            companyRepository.delete(opt.get());
+            return;
+        }
+        Optional<Company> global = companyRepository.findById(id);
+        if (global.isPresent() && global.get().getUser() == null) {
+            companyRepository.delete(global.get());
         }
     }
 
-    @Transactional
     public void seedTargetCompaniesForUser(User user) {
         if (user == null) return;
         log.info("Seeding realistic target companies for user '{}'...", user.getEmail());
@@ -208,26 +213,27 @@ public class CompanyService {
         for (Company c : defaultCompanies) {
             String compName = c.getName().trim();
             try {
-                // Check if company exists globally or for this user
-                Optional<Company> existing = companyRepository.findByNameIgnoreCase(compName);
-                if (existing.isPresent()) {
-                    Company comp = existing.get();
-                    if (comp.getUser() == null) {
-                        comp.setUser(user);
+                if (!companyRepository.findAllByNameIgnoreCaseAndUser(compName, user).isEmpty()) {
+                    continue;
+                }
+                // Check if an unowned global company exists to claim
+                List<Company> matches = companyRepository.findAllByNameIgnoreCase(compName);
+                Company unowned = matches.stream().filter(m -> m.getUser() == null).findFirst().orElse(null);
+                if (unowned != null) {
+                    unowned.setUser(user);
+                    if (unowned.getIndustry() == null || unowned.getIndustry().isBlank()) {
+                        unowned.setIndustry(c.getIndustry());
                     }
-                    if (comp.getIndustry() == null || comp.getIndustry().isBlank()) {
-                        comp.setIndustry(c.getIndustry());
+                    if (unowned.getLocation() == null || unowned.getLocation().isBlank()) {
+                        unowned.setLocation(c.getLocation());
                     }
-                    if (comp.getLocation() == null || comp.getLocation().isBlank()) {
-                        comp.setLocation(c.getLocation());
+                    if (unowned.getWebsite() == null || unowned.getWebsite().isBlank()) {
+                        unowned.setWebsite(c.getWebsite());
                     }
-                    if (comp.getWebsite() == null || comp.getWebsite().isBlank()) {
-                        comp.setWebsite(c.getWebsite());
+                    if (unowned.getRating() == null) {
+                        unowned.setRating(c.getRating());
                     }
-                    if (comp.getRating() == null) {
-                        comp.setRating(c.getRating());
-                    }
-                    companyRepository.save(comp);
+                    companyRepository.save(unowned);
                 } else {
                     c.setNotes("Top target technology employer in Bangalore actively recruiting for engineering, AI/ML, and cloud roles.");
                     companyRepository.save(c);
